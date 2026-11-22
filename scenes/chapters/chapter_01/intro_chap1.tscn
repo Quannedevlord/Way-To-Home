@@ -1,0 +1,319 @@
+[gd_scene format=3 uid="uid://gdyuoemno0fj"]
+
+[ext_resource type="Texture2D" uid="uid://blw8v6ri3512k" path="res://Giao_Dien/Góc bên trái trường.png" id="2_2v8xk"]
+[ext_resource type="Script" uid="uid://f4ccoqvouq76" path="res://scenes/chapters/chapter_01/kien.gd" id="2_off1n"]
+[ext_resource type="Texture2D" uid="uid://djslqtf2wshtp" path="res://assets/avatars/kien_2d_sideview_assets_v3_256x256/spritesheets/kien_idle_right_8frames_256x256.png" id="4_2v8xk"]
+[ext_resource type="Script" uid="uid://dvl8hgv486imy" path="res://scenes/chapters/chapter_01/gate_area.gd" id="5_8oydo"]
+[ext_resource type="Texture2D" uid="uid://dockjivndech8" path="res://assets/avatars/kien_2d_sideview_assets_v3_256x256/spritesheets/kien_run_right_8frames_256x256.png" id="5_f70jk"]
+[ext_resource type="Texture2D" uid="uid://biietrepjin5n" path="res://assets/avatars/kien_2d_sideview_assets_v3_256x256/spritesheets/kien_walk_right_8frames_256x256.png" id="6_d8f0d"]
+[ext_resource type="FontFile" uid="uid://c48xj77famwca" path="res://assets/backgrounds/fonts/dearpix-1-94.otf" id="6_o0ciq"]
+[ext_resource type="Script" uid="uid://d2aynuvwkmuq0" path="res://scenes/chapters/chapter_01/intro_chap1.gd" id="7_intro"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_yb8a6"]
+atlas = ExtResource("4_2v8xk")
+region = Rect2(0, 0, 256, 256)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_au4d5"]
+atlas = ExtResource("4_2v8xk")
+region = Rect2(256, 0, 256, 256)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_68m22"]
+atlas = ExtResource("4_2v8xk")
+region = Rect2(512, 0, 256, 256)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_yf3ev"]
+atlas = ExtResource("4_2v8xk")
+region = Rect2(768, 0, 256, 256)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_ni26m"]
+atlas = ExtResource("4_2v8xk")
+region = Rect2(1024, 0, 256, 256)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_b5mqx"]
+atlas = ExtResource("4_2v8xk")
+region = Rect2(1280, 0, 256, 256)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_tj0o8"]
+atlas = ExtResource("4_2v8xk")
+region = Rect2(1536, 0, 256, 256)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_x8hv3"]
+atlas = ExtResource("4_2v8xk")
+region = Rect2(1792, 0, 256, 256)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_24q8v"]
+atlas = ExtResource("5_f70jk")
+region = Rect2(0, 0, 256, 256)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_qorcf"]
+atlas = ExtResource("5_f70jk")
+region = Rect2(256, 0, 256, 256)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_ih3eu"]
+atlas = ExtResource("5_f70jk")
+region = Rect2(512, 0, 256, 256)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_i5ibt"]
+atlas = ExtResource("5_f70jk")
+region = Rect2(768, 0, 256, 256)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_e8pol"]
+atlas = ExtResource("5_f70jk")
+region = Rect2(1024, 0, 256, 256)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_j7vy3"]
+atlas = ExtResource("5_f70jk")
+region = Rect2(1280, 0, 256, 256)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_ergb3"]
+atlas = ExtResource("5_f70jk")
+region = Rect2(1536, 0, 256, 256)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_7s2j2"]
+atlas = ExtResource("5_f70jk")
+region = Rect2(1792, 0, 256, 256)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_pagbs"]
+atlas = ExtResource("6_d8f0d")
+region = Rect2(0, 0, 256, 256)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_5lxow"]
+atlas = ExtResource("6_d8f0d")
+region = Rect2(256, 0, 256, 256)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_e3ggq"]
+atlas = ExtResource("6_d8f0d")
+region = Rect2(512, 0, 256, 256)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_0nyyc"]
+atlas = ExtResource("6_d8f0d")
+region = Rect2(768, 0, 256, 256)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_ah5lv"]
+atlas = ExtResource("6_d8f0d")
+region = Rect2(1024, 0, 256, 256)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_c8gbk"]
+atlas = ExtResource("6_d8f0d")
+region = Rect2(1280, 0, 256, 256)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_usgfy"]
+atlas = ExtResource("6_d8f0d")
+region = Rect2(1536, 0, 256, 256)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_e53p6"]
+atlas = ExtResource("6_d8f0d")
+region = Rect2(1792, 0, 256, 256)
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_vlew8"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_yb8a6")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_au4d5")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_68m22")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_yf3ev")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_ni26m")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_b5mqx")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_tj0o8")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_x8hv3")
+}],
+"loop": 1,
+"name": &"idle",
+"speed": 6.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_24q8v")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_qorcf")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_ih3eu")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_i5ibt")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_e8pol")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_j7vy3")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_ergb3")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_7s2j2")
+}],
+"loop": 1,
+"name": &"run",
+"speed": 12.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_pagbs")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_5lxow")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_e3ggq")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_0nyyc")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_ah5lv")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_c8gbk")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_usgfy")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_e53p6")
+}],
+"loop": 1,
+"name": &"walk",
+"speed": 6.0
+}]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_bekt7"]
+size = Vector2(50, 120)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_vlew8"]
+size = Vector2(120, 228)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_67oim"]
+bg_color = Color(0.14901961, 0.20392157, 0.25882354, 1)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_right = 5
+corner_radius_bottom_left = 5
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_5iila"]
+content_margin_left = 18.0
+content_margin_top = 14.0
+content_margin_right = 18.0
+content_margin_bottom = 14.0
+bg_color = Color(0.07058824, 0.101960786, 0.14117648, 0.94)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.9764706, 0.75686276, 0.36078432, 0.9)
+corner_radius_top_left = 16
+corner_radius_top_right = 16
+corner_radius_bottom_right = 16
+corner_radius_bottom_left = 16
+shadow_color = Color(0, 0, 0, 0.35)
+shadow_size = 8
+shadow_offset = Vector2(0, 4)
+
+[node name="IntroChap1" type="Node2D" unique_id=1886406958]
+script = ExtResource("7_intro")
+
+[node name="BgSanTruongSang" type="Sprite2D" parent="." unique_id=544186281]
+position = Vector2(640, 361)
+scale = Vector2(0.76555026, 0.76514345)
+texture = ExtResource("2_2v8xk")
+
+[node name="kien" type="CharacterBody2D" parent="." unique_id=502888163]
+position = Vector2(150, 0)
+script = ExtResource("2_off1n")
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="kien" unique_id=1895697422]
+position = Vector2(-25, 470)
+sprite_frames = SubResource("SpriteFrames_vlew8")
+animation = &"idle"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="kien" unique_id=1710121277]
+position = Vector2(-29, 526)
+shape = SubResource("RectangleShape2D_bekt7")
+
+[node name="Camera2D" type="Camera2D" parent="kien" unique_id=456808891]
+position = Vector2(-14, 440)
+zoom = Vector2(1.3, 1.3)
+limit_left = 0
+limit_top = 0
+limit_right = 1280
+limit_bottom = 720
+position_smoothing_enabled = true
+position_smoothing_speed = 6.0
+
+[node name="GateArea" type="Area2D" parent="." unique_id=44009216]
+script = ExtResource("5_8oydo")
+target_scene_path = "res://scenes/chapters/chapter_01/cong_truong.tscn"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="GateArea" unique_id=677101720]
+position = Vector2(1202, 491)
+shape = SubResource("RectangleShape2D_vlew8")
+
+[node name="CanvasLayer" type="CanvasLayer" parent="." unique_id=2069371619]
+
+[node name="EnterButton" type="Button" parent="CanvasLayer" unique_id=1646096289]
+anchors_preset = -1
+anchor_left = 0.95600003
+anchor_top = 0.503
+anchor_right = 0.95600003
+anchor_bottom = 0.503
+offset_left = -49.680054
+offset_top = -21.160004
+offset_right = 50.319946
+offset_bottom = 21.839996
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_fonts/font = ExtResource("6_o0ciq")
+theme_override_styles/normal = SubResource("StyleBoxFlat_67oim")
+text = "Qua trường hocj"
+
+[node name="NotificationPanel" type="PanelContainer" parent="CanvasLayer" unique_id=743440847]
+offset_left = 24.0
+offset_top = 24.0
+offset_right = 424.0
+offset_bottom = 112.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_5iila")
+
+[node name="HBoxContainer" type="HBoxContainer" parent="CanvasLayer/NotificationPanel" unique_id=1048708354]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="Accent" type="ColorRect" parent="CanvasLayer/NotificationPanel/HBoxContainer" unique_id=509996083]
+custom_minimum_size = Vector2(6, 0)
+layout_mode = 2
+color = Color(0.9764706, 0.75686276, 0.36078432, 1)
+
+[node name="VBoxContainer" type="VBoxContainer" parent="CanvasLayer/NotificationPanel/HBoxContainer" unique_id=1048708355]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 2
+
+[node name="Title" type="Label" parent="CanvasLayer/NotificationPanel/HBoxContainer/VBoxContainer" unique_id=1048708356]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.8235294, 0.4862745, 1)
+theme_override_fonts/font = ExtResource("6_o0ciq")
+theme_override_font_sizes/font_size = 20
+text = "NHẮC NHỞ"
+
+[node name="Message" type="Label" parent="CanvasLayer/NotificationPanel/HBoxContainer/VBoxContainer" unique_id=1048708357]
+layout_mode = 2
+theme_override_fonts/font = ExtResource("6_o0ciq")
+theme_override_font_sizes/font_size = 22
+text = "Sắp trễ học rồi! Nhanh đến trường thôi."

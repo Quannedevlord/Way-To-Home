@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dnip4qhaanm73"
-path="res://.godot/imported/dongHo.png-2ff0cc439d6cb4e3050b5f965b63b817.ctex"
+uid="uid://djslqtf2wshtp"
+path="res://.godot/imported/kien_idle_right_8frames_256x256.png-cd0c2ded95945cf044b94119e118a118.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/dongHo.png"
-dest_files=["res://.godot/imported/dongHo.png-2ff0cc439d6cb4e3050b5f965b63b817.ctex"]
+source_file="res://assets/avatars/kien_2d_sideview_assets_v3_256x256/spritesheets/kien_idle_right_8frames_256x256.png"
+dest_files=["res://.godot/imported/kien_idle_right_8frames_256x256.png-cd0c2ded95945cf044b94119e118a118.ctex"]
 
 [params]
 

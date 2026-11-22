@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://coy5kwi0hut5q"
-path="res://.godot/imported/class.png-d0d86b04e960c0ea5583ee7f9cb6d033.ctex"
+uid="uid://blw8v6ri3512k"
+path="res://.godot/imported/Góc bên trái trường.png-20f3ebca863babfe4247a32eee247c48.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/class.png"
-dest_files=["res://.godot/imported/class.png-d0d86b04e960c0ea5583ee7f9cb6d033.ctex"]
+source_file="res://Giao_Dien/Góc bên trái trường.png"
+dest_files=["res://.godot/imported/Góc bên trái trường.png-20f3ebca863babfe4247a32eee247c48.ctex"]
 
 [params]
 

@@ -7,6 +7,8 @@ const MAIN_MENU_PATH := "res://scenes/main_menu/main_menu.tscn"
 const CHAPTERS_PATH := "res://scenes/chapters"
 const CREDITS_PATH := "res://scenes/credits/credits.tscn"
 const FIRST_CHAPTER_PATH := "res://scenes/chapters/chapter_01/chapter1.tscn"
+const FIRST_CHAPTER_INTRO_PATH := "res://scenes/chapters/chapter_01/intro_chap1.tscn"
+const SCHOOL_GATE_PATH := "res://scenes/chapters/chapter_01/cong_truong.tscn"
 const ChapterTransition := preload("res://scenes/ui/chapter_transition.gd")
 
 var current_scene_path: String = "res://scenes/main_menu/main_menu.tscn"

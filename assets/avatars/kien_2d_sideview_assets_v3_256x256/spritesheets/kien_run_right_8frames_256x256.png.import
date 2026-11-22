@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cn6ve0epdqb4n"
-path="res://.godot/imported/hanhLang.png-ecb45b5d433de5fcb4b232883d982279.ctex"
+uid="uid://dockjivndech8"
+path="res://.godot/imported/kien_run_right_8frames_256x256.png-50c8d1b78790071b7ec132715b20cb25.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/hanhLang.png"
-dest_files=["res://.godot/imported/hanhLang.png-ecb45b5d433de5fcb4b232883d982279.ctex"]
+source_file="res://assets/avatars/kien_2d_sideview_assets_v3_256x256/spritesheets/kien_run_right_8frames_256x256.png"
+dest_files=["res://.godot/imported/kien_run_right_8frames_256x256.png-50c8d1b78790071b7ec132715b20cb25.ctex"]
 
 [params]
 

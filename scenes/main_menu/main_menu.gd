@@ -65,7 +65,7 @@ func _start_new_game() -> void:
 		return
 	_starting_new_game = true
 	GameManager.start_new_game()
-	GameManager.change_scene(GameManager.FIRST_CHAPTER_PATH, true)
+	GameManager.change_scene(GameManager.FIRST_CHAPTER_INTRO_PATH, true)
 
 
 ## Tải dữ liệu lưu và tiếp tục nếu màn đã lưu hợp lệ; nếu không thì ẩn nút.

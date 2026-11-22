@@ -1,0 +1,26 @@
+[gd_scene format=3 uid="uid://di3pb1hyrec47"]
+
+[ext_resource type="PackedScene" uid="uid://gdyuoemno0fj" path="res://scenes/chapters/chapter_01/intro_chap1.tscn" id="1_intro"]
+[ext_resource type="Texture2D" uid="uid://mq44ya1gnuxp" path="res://Giao_Dien/Cổng trường buổi sáng lúc 7 giờ.png" id="2_q2v4y"]
+
+[node name="CongTruong" unique_id=1765318442 instance=ExtResource("1_intro")]
+
+[node name="BgSanTruongSang" parent="." index="0" unique_id=544186281]
+texture = ExtResource("2_q2v4y")
+
+[node name="GateArea" parent="." index="2" unique_id=44009216]
+target_scene_path = "res://scenes/chapters/chapter_01/chapter1.tscn"
+
+[node name="CollisionShape2D" parent="GateArea" parent_id_path=PackedInt32Array(44009216) index="0" unique_id=677101720]
+position = Vector2(630, 459)
+
+[node name="EnterButton" parent="CanvasLayer" parent_id_path=PackedInt32Array(2069371619) index="0" unique_id=1646096289]
+anchor_left = 0.49400002
+anchor_top = 0.35000002
+anchor_right = 0.49400002
+anchor_bottom = 0.35000002
+offset_left = -50.320007
+offset_top = -29.000015
+offset_right = 49.679993
+offset_bottom = 28.999985
+text = "Vào trường"

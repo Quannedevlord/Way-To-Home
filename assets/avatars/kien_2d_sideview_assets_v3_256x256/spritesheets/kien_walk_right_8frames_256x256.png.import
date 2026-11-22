@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c6bidyvpdtmcs"
-path="res://.godot/imported/dream.png-6ba96aa11311503fc3884f6bd9475edb.ctex"
+uid="uid://biietrepjin5n"
+path="res://.godot/imported/kien_walk_right_8frames_256x256.png-0572df04cbb99e35be978c37c8568a72.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/dream.png"
-dest_files=["res://.godot/imported/dream.png-6ba96aa11311503fc3884f6bd9475edb.ctex"]
+source_file="res://assets/avatars/kien_2d_sideview_assets_v3_256x256/spritesheets/kien_walk_right_8frames_256x256.png"
+dest_files=["res://.godot/imported/kien_walk_right_8frames_256x256.png-0572df04cbb99e35be978c37c8568a72.ctex"]
 
 [params]
 
