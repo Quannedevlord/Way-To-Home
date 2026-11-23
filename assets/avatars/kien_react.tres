@@ -1,0 +1,14 @@
+[gd_resource type="AnimatedTexture" load_steps=4 format=3]
+
+[ext_resource type="Texture2D" path="res://assets/avatars/Avatar_Kien_NoE.png" id="1_noe"]
+[ext_resource type="Texture2D" path="res://assets/avatars/Avatar_Kien_Sudden.png" id="2_sudden"]
+[ext_resource type="Texture2D" path="res://assets/avatars/Avatar_Kien.png" id="3_kien"]
+
+[resource]
+frames = 3
+frame_0/texture = ExtResource("1_noe")
+frame_0/duration = 0.7
+frame_1/texture = ExtResource("2_sudden")
+frame_1/duration = 0.45
+frame_2/texture = ExtResource("3_kien")
+frame_2/duration = 0.9
