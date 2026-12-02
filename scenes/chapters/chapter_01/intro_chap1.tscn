@@ -202,11 +202,11 @@ size = Vector2(50, 120)
 size = Vector2(120, 228)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_67oim"]
-bg_color = Color(0.14901961, 0.20392157, 0.25882354, 1)
-corner_radius_top_left = 5
-corner_radius_top_right = 5
+bg_color = Color(0.14901961, 0.20392157, 0.25882354, 0.7411765)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
 corner_radius_bottom_right = 5
-corner_radius_bottom_left = 5
+corner_radius_bottom_left = 8
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_5iila"]
 content_margin_left = 18.0
@@ -282,7 +282,7 @@ grow_horizontal = 2
 grow_vertical = 0
 theme_override_fonts/font = ExtResource("6_o0ciq")
 theme_override_styles/normal = SubResource("StyleBoxFlat_67oim")
-text = "Qua trường hocj"
+text = "Qua trường học"
 
 [node name="NotificationPanel" type="PanelContainer" parent="CanvasLayer" unique_id=743440847]
 offset_left = 24.0

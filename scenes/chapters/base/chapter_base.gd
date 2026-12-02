@@ -1,9 +1,10 @@
 class_name ChapterBase
 extends Control
-## Nền dùng chung của mọi chương: đọc JSON, dựng chat, chạy sự kiện/minigame và lưu/tiếp tục.
-## StoryChapter bổ sung luật truyện năm chương; chapter_base.tscn cung cấp các node UI bên dưới.
+## Lớp dùng chung cho các chương: nạp truyện, hiển thị hội thoại, chạy sự kiện và lưu tiến trình.
+## StoryChapter bổ sung luật riêng cho chiến dịch; chapter_base.tscn cung cấp các thành phần giao diện.
+## Từ khóa chung: chapter, JSON truyện, hội thoại, lựa chọn, sự kiện, minigame, lưu game, tiếp tục.
 
-# Tham chiếu gán trên scene gốc trong Inspector; scene kế thừa dùng lại cùng bố cục.
+# Các node giao diện được gán trong Inspector và dùng chung bởi những scene kế thừa.
 @export var chat_feed: VBoxContainer
 @export var scroll_container: ScrollContainer
 @export var location_label: Label
@@ -16,25 +17,25 @@ var bgm_player: AudioStreamPlayer:
 		return MusicManager.active_player
 @onready var choice_overlay: Control = $ChoiceOverlay
 
-## Báo hoàn thành một lần để GameManager chọn chương tiếp theo hoặc credits.
+## Báo cho GameManager khi chương kết thúc; tín hiệu chỉ được phát một lần.
 signal chapter_completed
-## Đánh thức đoạn xử lý sự kiện đang chờ kết quả, hoặc hủy chờ khi chapter bị đóng.
+## Trả kết quả minigame cho sự kiện đang chờ, hoặc báo sự kiện bị hủy khi rời chương.
 signal minigame_completed(event_id: String, result: Dictionary)
 
 @export_group("Chapter")
-## ID ổn định của chương; cũng dùng tạo ID cảnh khi nạp JSON dạng mảng cũ.
+## ID cố định của chương; dùng tạo ID cảnh cho định dạng JSON cũ.
 @export var chapter_id := ""
-## Tên hiển thị mặc định khi cảnh chưa cung cấp địa điểm hoặc giờ.
+## Tên hiển thị mặc định nếu cảnh chưa có địa điểm hoặc giờ.
 @export var chapter_name := ""
-## File truyện đầu chương; current_story_path có thể chuyển sang file nhánh trong lúc chơi.
+## File truyện bắt đầu chương; current_story_path đổi nếu truyện chuyển sang file khác.
 @export_file("*.json") var story_path := ""
-## Ánh xạ tên nhân vật sang đường dẫn ảnh đại diện mặc định.
+## Đường dẫn ảnh đại diện tương ứng với tên từng nhân vật.
 @export var avatar_paths: Dictionary = {}
-## Những người nói thuộc nhân vật chính, được căn bong bóng thoại sang phải.
+## Căn bong bóng thoại sang phải nếu người nói có trong danh sách này.
 @export var protagonist_speakers: Array[String] = []
-## Tên người nói khi thêm câu trả lời do người chơi chọn vào lịch sử chat.
+## Tên hiển thị cho câu trả lời người chơi chọn.
 @export var choice_speaker := ""
-## Nền/nhạc khởi đầu; sự kiện trong truyện có thể thay đổi sau đó.
+## Nền và nhạc lúc bắt đầu; sự kiện trong truyện có thể thay đổi chúng.
 @export var default_background: Texture2D
 @export var default_music: AudioStream
 @export var default_music_id := ""
@@ -47,30 +48,30 @@ const CHAT_FONT := preload("res://assets/backgrounds/fonts/Roboto-Light.ttf")
 const SettingsScript = preload("res://scenes/settings/settings.gd")
 
 var current_story_path := ""
-# Kết quả theo ID của minigame đã xong; pending giữ sự kiện và trạng thái ván chưa hoàn tất.
+# minigame_state lưu kết quả theo ID; _pending_minigame lưu ván chưa hoàn tất để tiếp tục sau.
 var minigame_state: Dictionary = {}
 var _active_minigame: Node
 var _active_minigame_id := ""
 var _pending_minigame: Dictionary = {}
-# Hàng đợi chạy tuần tự và khóa input trong lúc await hiệu ứng hoặc minigame.
+# Chạy sự kiện lần lượt và khóa thao tác khi đang chờ hiệu ứng hoặc minigame.
 var _event_queue: Array = []
 var _events_running := false
-# Dựng lại lịch sử chỉ phục hồi phần nhìn/nghe liên tục, không phát lại tác động gameplay.
+# Khi dựng lại lịch sử, chỉ khôi phục nội dung và trình bày; không chạy lại hiệu ứng gameplay.
 var _rebuilding_history := false
 var _chat_history: Array = []
-# Nhánh chứa dialogues riêng có thể thay danh sách thoại mặc định của cảnh hiện tại.
+# Lưu lời thoại riêng của lựa chọn đang chọn, nếu lựa chọn đó có dialogues.
 var _dialogue_override: Array = []
 var _has_dialogue_override := false
-# Chỉ cho lưu sau khi đã nạp truyện; _exiting chặn coroutine tiếp tục dùng chapter bị đóng.
+# Chỉ lưu sau khi nạp truyện; _exiting ngăn tác vụ đang chờ tiếp tục dùng chương đã đóng.
 var _progress_initialized := false
 var _continue_hint_dismissed := false
 var _exiting := false
-# Bộ đếm Auto tính bằng giây; tốc độ 0 = tắt, 1 = thường, 2 = x2.
+# Bộ đếm Auto tính bằng giây: 0 là tắt, 1 là tốc độ thường, 2 là nhanh gấp đôi.
 var _auto_elapsed := 0.0
 var _auto_speed := 0
 
 var story_data: Dictionary = {}
-# Ba index đều bắt đầu từ 0, lần lượt trỏ episode, cảnh và dòng trong file đang mở.
+# Các vị trí bắt đầu từ 0: tập truyện, cảnh trong tập và dòng thoại trong cảnh.
 var episode_index := 0
 var scene_index := 0
 var dialogue_index := 0
@@ -78,12 +79,12 @@ var current_dialogues: Array = []
 var story_finished := false
 var selected_choice_index := -1
 var _current_scene_id := ""
-# Số dòng đã dựng trong cảnh giúp show_current_line() không thêm trùng dòng hiện tại.
+# Đếm số dòng đã hiển thị để show_current_line() không thêm trùng.
 var _lines_shown := 0
 var _last_speaker := ""
 var _last_avatar_path := ""
 var _inline_choice_resolved := false
-# Tween/lớp phủ là trạng thái hiển thị tạm; save chỉ giữ dữ liệu truyện và alpha fade cuối.
+# Tween và lớp phủ chỉ dùng khi hiển thị; save chỉ lưu độ mờ cuối cùng của hiệu ứng fade.
 var _background_tween: Tween
 var _background_transition_layer: TextureRect
 var _fade_tween: Tween
@@ -91,9 +92,10 @@ var _fade_overlay: ColorRect
 var _fade_target_alpha := 0.0
 
 
-## Godot gọi khi chapter vào cây scene: chuẩn bị UI, âm thanh và lớp phủ fade.
-## Nhạc mặc định lấy từ Default Music ID; Default Music dành cho dữ liệu cũ.
-## Bắt đầu truyện mới hoặc nạp đúng file/index đã lưu; chapter override phải gọi super._ready().
+## Từ khóa: khởi tạo chương, nạp save, bắt đầu truyện, tiếp tục chơi.
+## Khởi tạo giao diện, âm thanh và hiệu ứng khi chương được mở.
+## Ưu tiên Default Music ID; dùng Default Music nếu scene còn dùng cấu hình cũ.
+## Bắt đầu truyện mới hoặc khôi phục save. Hàm ghi đè ở lớp con phải gọi super._ready().
 func _ready() -> void:
 	SettingsScript.apply_saved_audio_settings()
 	_create_fade_overlay()
@@ -113,18 +115,18 @@ func _ready() -> void:
 		return
 
 	var save_data: Dictionary = GameManager.load_game()
-	# Save cũ đã có tiến trình được xem là người chơi đã biết cách tiếp tục.
+	# Nếu đã có save thì không hiện lại hướng dẫn tiếp tục lần đầu.
 	_continue_hint_dismissed = bool(save_data.get("continue_hint_dismissed", not save_data.is_empty()))
 	var has_saved_progress: bool = save_data.get("current_scene", "") == scene_file_path and save_data.has("dialogue_index") and not bool(save_data.get("completed", false))
 	var path := str(save_data.get("current_story_path", story_path)) if has_saved_progress else story_path
 	if path.is_empty():
 		path = story_path
-	# Save có thể trỏ tới nội dung đã gỡ; dùng đầu chương mới, không giữ index nhánh cũ.
+	# Nếu save trỏ tới file truyện đã bị xóa, bắt đầu lại từ file gốc của chương.
 	if has_saved_progress and path != story_path and not FileAccess.file_exists(path):
 		path = story_path
 		has_saved_progress = false
 	if not load_story(path):
-		# File đã bị gỡ: khởi động lại chương thay vì dùng index của file khác.
+		# Nếu không nạp được file đã lưu, thử nạp file gốc và bỏ vị trí cũ.
 		if path == story_path or not load_story(story_path):
 			return
 		has_saved_progress = false
@@ -143,12 +145,12 @@ func _ready() -> void:
 	dialogue_index = clampi(saved_dialogue_index, 0, maxi(current_dialogues.size() - 1, 0))
 	_inline_choice_resolved = inline_choice_resolved
 	_rebuild_chat_history()
-	# Lịch sử chỉ gom cue cuối; tránh phát lướt qua mọi bản khi Continue.
+	# Khôi phục trạng thái nhạc cuối cùng, không phát lại nhạc của từng dòng trong lịch sử.
 	if save_data.get("music_state") is Dictionary:
 		_music_event = save_data["music_state"].duplicate(true)
 	MusicManager.restore(_music_event)
 	restore_chapter_state(save_data.get("chapter_state", {}))
-	# Chỉ tiếp tục minigame chưa hoàn thành, sau khi dựng xong lịch sử.
+	# Chỉ mở lại minigame chưa xong sau khi lịch sử hội thoại đã được dựng.
 	if not _pending_minigame.is_empty():
 		_queue_json_events([_pending_minigame["event"]])
 	elif dialogue_index < current_dialogues.size():
@@ -165,10 +167,11 @@ func _ready() -> void:
 	save_progress()
 
 
-## Báo cho GameManager biết chapter nào đang mở, kể cả khi chạy trực tiếp bằng F6.
-## Chạy sau khởi tạo để current_scene đã trỏ tới chapter, rồi lưu tiến trình nếu có.
+## Từ khóa: đăng ký chương, scene hiện tại, chạy scene trực tiếp, F6.
+## Đăng ký chương hiện tại với GameManager, kể cả khi chạy scene trực tiếp bằng F6.
+## Chạy sau khi scene khởi tạo để current_scene đã cập nhật chính xác.
 func _register_current_chapter() -> void:
-	# Hỗ trợ chạy inherited scene trực tiếp từ editor (F6).
+	# Bỏ qua nếu scene đã đóng hoặc không phải scene hiện tại.
 	if not is_inside_tree() or _exiting:
 		return
 	if get_tree().current_scene == self and not story_finished:
@@ -176,16 +179,18 @@ func _register_current_chapter() -> void:
 		save_progress()
 
 
-## Godot gọi khi rời chapter: đánh dấu đang thoát và giải phóng đoạn code chờ minigame.
-## Kết quả hủy chỉ dùng để kết thúc chờ, không chọn nhánh truyện hay đánh dấu đã thắng.
+## Từ khóa: đóng chương, thoát scene, hủy minigame đang chờ.
+## Đánh dấu chương đã đóng và giải phóng tác vụ đang chờ minigame.
+## Kết quả hủy chỉ kết thúc thao tác chờ, không tính là thắng hay thua.
 func _exit_tree() -> void:
 	_exiting = true
 	if is_instance_valid(_active_minigame):
 		minigame_completed.emit(_active_minigame_id, {"cancelled": true})
 
 
-## Tạo lớp phủ đen kín màn hình; độ trong suốt ban đầu là 0 nên chưa che truyện.
-## fade_screen() sẽ đổi độ trong suốt của lớp này để làm màn hình tối hoặc sáng dần.
+## Từ khóa: lớp phủ, fade, khởi tạo hiệu ứng màn hình.
+## Tạo lớp phủ toàn màn hình, ban đầu trong suốt.
+## fade_screen() dùng lớp phủ này để làm tối hoặc sáng màn hình.
 func _create_fade_overlay() -> void:
 	_fade_overlay = ColorRect.new()
 	_fade_overlay.name = "FadeOverlay"
@@ -196,9 +201,10 @@ func _create_fade_overlay() -> void:
 	add_child(_fade_overlay)
 
 
-## Đọc file JSON tại path, chấp nhận mảng thoại cũ hoặc cấu trúc episodes/scenes.
-## Trả true khi nạp được và cập nhật current_story_path; lỗi thì trả false, giữ dữ liệu cũ.
-## Hàm này chỉ nạp dữ liệu; _trigger_next_file() mới đặt lại các index khi chuyển file.
+## Từ khóa: nạp JSON, load_story, file truyện, episodes, scenes.
+## Đọc file truyện dạng mảng cũ hoặc dạng episodes/scenes.
+## Trả true nếu nạp thành công và cập nhật current_story_path; nếu lỗi, giữ dữ liệu hiện tại.
+## Việc đặt lại vị trí đọc khi chuyển file được thực hiện trong _trigger_next_file().
 func load_story(path: String) -> bool:
 	if not FileAccess.file_exists(path):
 		push_error("[ChapterBase] Không tìm thấy file: %s" % path)
@@ -242,8 +248,9 @@ func load_story(path: String) -> bool:
 	return true
 
 
-## Sao chép các lựa chọn hợp lệ và chuẩn hóa phần dialogues bên trong mỗi lựa chọn.
-## Trả mảng mới để code hiển thị dùng cùng định dạng mà không sửa dữ liệu đầu vào.
+## Từ khóa: chuẩn hóa lựa chọn, choice, dialogues trong JSON.
+## Sao chép lựa chọn hợp lệ và chuẩn hóa lời thoại riêng của lựa chọn.
+## Dữ liệu gốc không bị sửa đổi.
 func _normalize_choices(choices: Array) -> Array:
 	var out: Array = []
 	for item in choices:
@@ -258,8 +265,9 @@ func _normalize_choices(choices: Array) -> Array:
 	return out
 
 
-## Đưa các dòng JSON về một định dạng: text thành message, bổ sung type nếu thiếu.
-## Chuẩn hóa avatar/illustration và lựa chọn có thoại riêng; trả về mảng đã sao chép.
+## Từ khóa: chuẩn hóa hội thoại, narration, dialogue, avatar, illustration.
+## Chuẩn hóa các dòng JSON: bổ sung message/type và xử lý đường dẫn ảnh.
+## Trả về bản sao, đồng thời chuẩn hóa các lựa chọn có lời thoại riêng.
 func _normalize_script(lines: Array) -> Array:
 	var out: Array = []
 	for item in lines:
@@ -280,8 +288,9 @@ func _normalize_script(lines: Array) -> Array:
 	return out
 
 
-## Tìm đường dẫn ảnh hợp lệ từ tên asset cũ, ưu tiên avatar cấu hình trong Inspector.
-## Nếu không tìm được thì trả chuỗi rỗng; UI có thể dùng ảnh đại diện mặc định.
+## Từ khóa: tìm asset, đường dẫn avatar, đổi đường dẫn ảnh cũ.
+## Tìm ảnh theo tên file, ưu tiên ảnh đại diện đã cấu hình trong Inspector.
+## Trả chuỗi rỗng nếu không tìm thấy để giao diện dùng ảnh mặc định.
 func _remap_asset(path: String) -> String:
 	if path.is_empty():
 		return ""
@@ -297,15 +306,17 @@ func _remap_asset(path: String) -> String:
 	return ""
 
 
-## Trả dữ liệu cảnh truyện theo episode_index và scene_index trong JSON.
-## Đây là Dictionary của truyện, không phải node hay scene .tscn của Godot.
+## Từ khóa: cảnh hiện tại, dữ liệu scene, episode_index, scene_index.
+## Trả dữ liệu cảnh hiện tại theo episode_index và scene_index.
+## Kết quả là Dictionary trong JSON, không phải một scene Godot.
 func get_current_scene() -> Dictionary:
 	return story_data["episodes"][episode_index]["scenes"][scene_index]
 
 
-## Chuẩn bị danh sách thoại, lựa chọn và tên địa điểm của cảnh truyện hiện tại.
-## show_location = true thêm dòng phân cách địa điểm vào chat; false bỏ bước này.
-## Ưu tiên thoại của nhánh đã chọn/đã lưu; nếu chưa chọn thì hiện các nút lựa chọn.
+## Từ khóa: nạp hội thoại, địa điểm, lựa chọn của cảnh.
+## Nạp lời thoại và địa điểm của cảnh hiện tại.
+## Nếu show_location là true, thêm dòng phân cách địa điểm vào khung chat.
+## Dùng lời thoại của lựa chọn đã chọn nếu có; nếu không, hiển thị các lựa chọn.
 func load_scene_dialogues(show_location: bool = true) -> void:
 	var scene := get_current_scene()
 	_current_scene_id = scene.get("id", "")
@@ -335,16 +346,17 @@ func load_scene_dialogues(show_location: bool = true) -> void:
 		_append_location_divider(scene.get("location", ""))
 
 
-## Dựng lại chat khi Continue, gồm ảnh, địa điểm và lời lựa chọn đã hiển thị.
-## Chỉ khôi phục nền/nhạc; không phát lại SFX, animation, minigame hay sự kiện riêng.
-## Save cũ chưa có lịch sử được dựng lại từ các dòng đã đọc trong file hiện tại.
+## Từ khóa: Continue, khôi phục chat, dựng lại lịch sử, không phát lại sự kiện.
+## Khôi phục nội dung chat khi tiếp tục chơi.
+## Không chạy lại âm thanh, hoạt ảnh, minigame hoặc sự kiện gameplay.
+## Nếu save cũ chưa lưu lịch sử, dựng lại các dòng đã đọc từ file truyện.
 func _rebuild_chat_history() -> void:
 	for child in chat_feed.get_children():
 		child.queue_free()
 	_lines_shown = 0
 	_last_speaker = ""
 	if _chat_history.is_empty():
-		# Save cũ chỉ có index: dựng các dòng của file được xác định ở _ready.
+		# Save cũ chỉ lưu vị trí đọc nên dựng lịch sử từ file đã nạp trong _ready().
 		_append_location_divider(get_current_scene().get("location", ""))
 		for i in range(mini(dialogue_index + 1, current_dialogues.size())):
 			if _can_restore_line(current_dialogues[i]):
@@ -363,13 +375,15 @@ func _rebuild_chat_history() -> void:
 	call_deferred("_scroll_to_bottom")
 
 
+## Từ khóa: khôi phục dòng thoại, lọc when, lịch sử save.
 func _can_restore_line(_line: Dictionary) -> bool:
 	return true
 
 
-## Đọc một dòng JSON rồi tạo thoại, lời dẫn hoặc ảnh và xử lý sự kiện kèm theo.
-## scroll bật cuộn chat; play_sound bật SFX; animate bật hiệu ứng và sự kiện gameplay.
-## Khi dựng lịch sử, truyền false cho cả ba để khôi phục nội dung đã đọc.
+## Từ khóa: hiển thị dòng truyện, hội thoại, lời dẫn, ảnh, SFX.
+## Hiển thị một dòng JSON dưới dạng thoại, lời dẫn hoặc ảnh.
+## Các tham số điều khiển cuộn chat, âm thanh và hiệu ứng/sự kiện.
+## Khi khôi phục lịch sử, tắt các hiệu ứng để không chạy lại gameplay.
 func _append_line(line: Dictionary, scroll: bool = true, play_sound: bool = true, animate: bool = true) -> void:
 	if not _rebuilding_history:
 		_chat_history.append(line.duplicate(true))
@@ -379,7 +393,7 @@ func _append_line(line: Dictionary, scroll: bool = true, play_sound: bool = true
 		location_label.text = str(line["time"])
 		
 	if play_sound and line.has("sfx") and str(line["sfx"]) != "":
-		var sfx_path = "res://assets/sound_effect/" + str(line["sfx"]) + ".mp3" # Tự động tìm trong thư mục sound_effect của bạn
+		var sfx_path = "res://assets/sound_effect/" + str(line["sfx"]) + ".mp3" # Tìm file âm thanh theo tên trong thư mục này.
 		if ResourceLoader.exists(sfx_path):
 			play_sfx(load(sfx_path) as AudioStream)
 
@@ -413,9 +427,10 @@ func _append_line(line: Dictionary, scroll: bool = true, play_sound: bool = true
 		call_deferred("_scroll_to_bottom")
 
 
-## Gom event hoặc events của dòng thoại, kèm đổi nền từ ảnh nếu use_as_background bật.
-## animate = true đưa sự kiện vào hàng đợi; false chỉ khôi phục nền và nhạc ngay lập tức.
-## Đặt use_as_background = false trong JSON nếu ảnh chỉ dùng để minh họa trong chat.
+## Từ khóa: event, events, đổi nền, nhạc, sự kiện khi dựng lịch sử.
+## Lấy sự kiện từ dòng thoại và thêm sự kiện đổi nền nếu ảnh được dùng làm nền.
+## Khi animate bật, sự kiện được xếp hàng; khi tắt, chỉ khôi phục hình ảnh và nhạc.
+## Đặt use_as_background thành false nếu ảnh chỉ để minh họa trong khung chat.
 func _process_json_events(line: Dictionary, animate: bool) -> void:
 	var events_to_run: Array = []
 	var line_type := str(line.get("type", "narration" if not line.has("speaker") else "dialogue"))
@@ -430,7 +445,7 @@ func _process_json_events(line: Dictionary, animate: bool) -> void:
 		events_to_run.append_array(events.duplicate(true))
 	elif events != null and events != "":
 		push_error("[ChapterBase] Trường event/events phải là object hoặc array.")
-	# Cue chạy cùng dòng thoại, không phải đợi hiệu ứng nền; khi dựng lịch sử chỉ ghi nhận.
+	# Đổi nhạc ngay khi đọc dòng; không để hiệu ứng nền làm chậm nhạc.
 	var queued_events: Array = []
 	for event in events_to_run:
 		if event is Dictionary and str(event.get("type", "")) == "change_music":
@@ -443,15 +458,16 @@ func _process_json_events(line: Dictionary, animate: bool) -> void:
 	if not events_to_run.is_empty():
 		if not animate:
 			for event in events_to_run:
-				# Lịch sử chỉ khôi phục hình/nhạc, không chạy gameplay hay fade.
+				# Khi dựng lịch sử, chỉ khôi phục hình nền và nhạc.
 				if event is Dictionary and str(event.get("type", "")) in ["change_background", "background", "change_music"]:
 					_process_json_event(event, false)
 		else:
 			_queue_json_events(events_to_run)
 
 
-## Lấy từng sự kiện trong hàng đợi và chờ hiệu ứng/minigame hoàn tất trước sự kiện sau.
-## Khi hết hàng đợi, mở lại lựa chọn/gợi ý tiếp tục và lưu trạng thái mới.
+## Từ khóa: chạy hàng đợi sự kiện, chờ hiệu ứng, chờ minigame.
+## Chạy từng sự kiện theo thứ tự và chờ sự kiện hiện tại kết thúc.
+## Khi hàng đợi trống, mở lại thao tác hội thoại và lưu tiến trình.
 func _run_json_events() -> void:
 	while not _event_queue.is_empty() and is_inside_tree() and not story_finished and not _exiting:
 		await _process_json_event(_event_queue.pop_front(), true)
@@ -462,8 +478,9 @@ func _run_json_events() -> void:
 		save_progress()
 
 
-## Thêm sự kiện vào hàng đợi, ghi file nguồn và tạo ID cho minigame nếu chưa khai báo.
-## Khóa tiếp tục thoại trước khi chạy để người chơi không nhảy qua dòng đang có hiệu ứng.
+## Từ khóa: thêm event vào hàng đợi, tạo ID minigame, khóa hội thoại.
+## Xếp sự kiện vào hàng đợi, ghi nhớ file nguồn và tạo ID nếu minigame chưa có ID.
+## Khóa tiếp tục hội thoại trong lúc các sự kiện đang chạy.
 func _queue_json_events(events: Array) -> void:
 	for event in events:
 		if event is Dictionary:
@@ -481,9 +498,10 @@ func _queue_json_events(events: Array) -> void:
 	call_deferred("_run_json_events")
 
 
-## Thực hiện một sự kiện theo type: đổi nền, đổi nhạc, fade hoặc mở minigame.
-## duration trong JSON tính bằng giây; minigame chọn nhánh qua result.outcome và branches.
-## Sự kiện chưa nhận diện được chuyển cho _handle_chapter_event() của chapter con.
+## Từ khóa: xử lý event, background, music, fade, minigame, outcome.
+## Xử lý sự kiện đổi nền, đổi nhạc, fade hoặc mở minigame.
+## duration trong JSON tính bằng giây; kết quả minigame chọn nhánh theo outcome.
+## Loại sự kiện riêng được chuyển cho _handle_chapter_event() của lớp con.
 func _process_json_event(event: Variant, animate: bool) -> void:
 	if not event is Dictionary:
 		push_error("[ChapterBase] Mỗi sự kiện JSON phải là object.")
@@ -543,15 +561,16 @@ func _process_json_event(event: Variant, animate: bool) -> void:
 		_:
 			if not animate:
 				return
-			# Gọi động vì chapter con có thể override hook bằng coroutine.
+			# Gọi động để lớp con có thể xử lý sự kiện bất đồng bộ.
 			var handled: bool = await call("_handle_chapter_event", event)
 			if not handled:
 				push_error("[ChapterBase] Loại sự kiện JSON không được hỗ trợ: %s" % event_type)
 
 
-## Đặt ảnh nền mới rồi làm lớp nền cũ mờ dần để ảnh mới hiện ra phía dưới.
-## duration là số giây chuyển nền; use_fade = false hoặc duration <= 0 đổi ngay lập tức.
-## Trả true khi ảnh hợp lệ. Chỉnh tween bên dưới để đổi kiểu hiệu ứng chung của chapter.
+## Từ khóa: đổi background, chuyển ảnh nền, hiệu ứng mờ.
+## Đổi ảnh nền và có thể làm mờ ảnh cũ để chuyển sang ảnh mới.
+## Nếu use_fade tắt hoặc duration bằng 0, đổi nền ngay lập tức.
+## Trả true khi ảnh hợp lệ và đã được áp dụng.
 func change_background(path: String, duration: float = 0.35, use_fade: bool = true) -> bool:
 	if not ResourceLoader.exists(path):
 		push_error("[ChapterBase] Không tìm thấy ảnh nền: %s" % path)
@@ -592,17 +611,18 @@ func change_background(path: String, duration: float = 0.35, use_fade: bool = tr
 	return true
 
 
-## Dọn lớp ảnh nền cũ được tạo riêng cho hiệu ứng chuyển nền.
-## Cũng được gọi trước lần đổi nền tiếp theo để không để lại lớp phủ thừa.
+## Từ khóa: xóa background transition, dọn lớp nền tạm.
+## Xóa lớp ảnh nền tạm sau khi hiệu ứng chuyển nền kết thúc.
+## Cũng xóa lớp cũ trước khi bắt đầu hiệu ứng tiếp theo.
 func _clear_background_transition_layer() -> void:
 	if is_instance_valid(_background_transition_layer):
 		_background_transition_layer.queue_free()
 	_background_transition_layer = null
 
 
-## Fade toàn màn hình: direction = "out" làm đen dần, "in" làm sáng dần.
-## duration tính bằng giây. Chỉnh tween ở đây nếu muốn đổi hiệu ứng fade chung.
-## Hàm tạo tween rồi trả về; bộ xử lý sự kiện sẽ chờ tween kết thúc khi cần.
+## Từ khóa: fade in, fade out, làm tối màn hình, làm sáng màn hình.
+## Làm tối màn hình với direction là "out", hoặc làm sáng với "in".
+## duration tính bằng giây; hàm tạo tween để bộ xử lý sự kiện có thể chờ khi cần.
 func fade_screen(direction: String, duration: float = 0.35) -> void:
 	if direction != "in" and direction != "out":
 		push_error("[ChapterBase] Hướng fade không hợp lệ: %s" % direction)
@@ -618,9 +638,10 @@ func fade_screen(direction: String, duration: float = 0.35) -> void:
 	_fade_tween.tween_property(_fade_overlay, "color:a", end_alpha, maxf(duration, 0.0))
 
 
-## Tạo một bong bóng thoại từ speaker, message và avatar_path rồi thêm vào chat.
-## Nhân vật trong protagonist_speakers căn phải; chỉ ẩn avatar lặp khi người nói và biểu cảm đều giống nhau.
-## animate bật hiệu ứng xuất hiện; hình dáng và animation của bubble nằm trong chat_message.gd.
+## Từ khóa: bong bóng thoại, avatar, căn trái phải, người nói.
+## Tạo bong bóng thoại từ tên người nói, nội dung và ảnh đại diện.
+## Căn phải nhân vật chính; thu gọn bong bóng liên tiếp của cùng người nói và ảnh đại diện.
+## Nếu animate bật, phát hiệu ứng xuất hiện.
 func _append_dialogue(speaker: String, message: String, avatar_path: String = "", animate: bool = true) -> void:
 	var msg := CHAT_MESSAGE_SCENE.instantiate()
 	msg.set_font(CHAT_FONT)
@@ -638,8 +659,9 @@ func _append_dialogue(speaker: String, message: String, avatar_path: String = ""
 	chat_feed.add_child(msg)
 
 
-## Thêm lời dẫn ở giữa khung chat; message là nội dung hiển thị.
-## animate = false hiển thị ngay, dùng khi dựng lại lịch sử từ save.
+## Từ khóa: lời dẫn, narration, tin nhắn tường thuật.
+## Thêm lời dẫn vào khung chat.
+## Tắt animate để hiển thị ngay khi khôi phục lịch sử.
 func _append_narration(message: String, animate: bool = true) -> void:
 	var msg := CHAT_MESSAGE_SCENE.instantiate()
 	msg.set_font(CHAT_FONT)
@@ -649,8 +671,9 @@ func _append_narration(message: String, animate: bool = true) -> void:
 	chat_feed.add_child(msg)
 
 
-## Thêm dòng phân cách dạng "— địa điểm —" và ghi vào lịch sử chat nếu đang chơi.
-## Bỏ qua địa điểm rỗng và đặt lại người nói trước để nhóm thoại mới hiển thị đầy đủ.
+## Từ khóa: dòng địa điểm, location divider, lịch sử chat.
+## Thêm dòng tên địa điểm và ghi vào lịch sử nếu đang chơi.
+## Bỏ qua địa điểm rỗng; bắt đầu nhóm thoại mới sau dòng phân cách.
 func _append_location_divider(location: String) -> void:
 	if location.is_empty():
 		return
@@ -663,8 +686,9 @@ func _append_location_divider(location: String) -> void:
 	chat_feed.add_child(msg)
 
 
-## Thêm ảnh minh họa vào chat; alignment chọn trục căn, animate bật hiệu ứng xuất hiện.
-## Hàm này chỉ tạo ảnh trong chat; việc đổi nền do _process_json_events() quyết định.
+## Từ khóa: ảnh minh họa trong chat, căn chỉnh ảnh.
+## Thêm ảnh vào khung chat theo vị trí căn chỉnh đã chọn.
+## Việc dùng ảnh làm nền được xử lý riêng trong _process_json_events().
 func _append_image(texture: Texture2D, alignment: HorizontalAlignment = HORIZONTAL_ALIGNMENT_CENTER, animate: bool = true) -> void:
 	var msg := CHAT_MESSAGE_SCENE.instantiate()
 	msg.setup_image(texture, alignment)
@@ -673,8 +697,9 @@ func _append_image(texture: Texture2D, alignment: HorizontalAlignment = HORIZONT
 	chat_feed.add_child(msg)
 	
 	
-## Phát AudioStream trên bus SFX bằng một player riêng để có thể phát nhiều tiếng.
-## Player tự xóa khi âm thanh kết thúc; stream rỗng thì bỏ qua.
+## Từ khóa: phát âm thanh, SFX, hiệu ứng âm thanh.
+## Phát âm thanh trên bus SFX bằng player riêng, cho phép nhiều âm thanh phát cùng lúc.
+## Player tự xóa khi phát xong; bỏ qua nếu không có âm thanh.
 func play_sfx(stream: AudioStream = null) -> void:
 	if stream == null:
 		return
@@ -686,8 +711,9 @@ func play_sfx(stream: AudioStream = null) -> void:
 	sfx_player.finished.connect(sfx_player.queue_free)
 
 
-## Chờ hai khung hình để Godot cập nhật kích thước bubble rồi cuộn chat xuống cuối.
-## Kiểm tra chapter còn trong tree trước khi cuộn để tránh truy cập UI đã bị đóng.
+## Từ khóa: cuộn chat, kéo xuống cuối, cập nhật giao diện.
+## Chờ giao diện cập nhật kích thước rồi cuộn chat xuống cuối.
+## Kiểm tra scene còn hoạt động trước khi truy cập thanh cuộn.
 func _scroll_to_bottom() -> void:
 	if not is_inside_tree() or not is_instance_valid(scroll_container):
 		return
@@ -701,23 +727,26 @@ func _scroll_to_bottom() -> void:
 	v_scroll.value = v_scroll.max_value
 
 
-## Chỉ hướng dẫn trước lần tiếp tục đầu tiên của lượt chơi; trạng thái được lưu.
-## Ẩn gợi ý lúc chờ lựa chọn, chạy sự kiện/minigame hoặc đã hoàn thành chapter.
+## Từ khóa: gợi ý tiếp tục, continue hint, hiện hoặc ẩn hướng dẫn.
+## Hiện hướng dẫn tiếp tục cho đến khi người chơi tự đọc tiếp lần đầu.
+## Ẩn hướng dẫn khi đang chọn, chạy sự kiện/minigame hoặc đã xong chương.
 func _update_continue_hint() -> void:
 	var waiting_choice: bool = choice_overlay.visible
 	continue_hint.visible = _progress_initialized and not _continue_hint_dismissed and not story_finished and not waiting_choice and not _events_running and not is_instance_valid(_active_minigame)
 
 
-## Trả mảng choices gắn ngay trên dòng thoại hiện tại, còn gọi là lựa chọn nội tuyến.
-## Trả mảng rỗng nếu dòng không có lựa chọn hoặc dialogue_index nằm ngoài danh sách.
+## Từ khóa: lựa chọn nội tuyến, choices của dòng hiện tại.
+## Trả các lựa chọn gắn với dòng thoại hiện tại.
+## Trả mảng rỗng nếu dòng không có lựa chọn hoặc vị trí đọc không hợp lệ.
 func _current_line_choices() -> Array:
 	if dialogue_index < 0 or dialogue_index >= current_dialogues.size():
 		return []
 	return current_dialogues[dialogue_index].get("choices", [])
 
 
-## Hiện choices của dòng thoại hiện tại nếu người chơi chưa giải quyết lựa chọn đó.
-## Chờ sự kiện/minigame kết thúc rồi mới cho chọn để không điều hướng nhánh quá sớm.
+## Từ khóa: hiện lựa chọn, inline choices, chờ sự kiện.
+## Hiển thị lựa chọn của dòng hiện tại nếu người chơi chưa chọn.
+## Chỉ cho chọn sau khi sự kiện hoặc minigame kết thúc.
 func _try_show_inline_choices() -> void:
 	var choices := _current_line_choices()
 	if choices.is_empty() or _inline_choice_resolved or _events_running or is_instance_valid(_active_minigame):
@@ -725,12 +754,13 @@ func _try_show_inline_choices() -> void:
 	show_choices(choices)
 
 
-## Hiển thị dòng tại dialogue_index, tránh thêm trùng một dòng đã hiện trong cảnh này.
-## Nếu hết thoại: chờ lựa chọn, chuyển next_file nếu có, hoặc sang cảnh truyện kế tiếp.
-## Sau khi thêm dòng, cập nhật lựa chọn nội tuyến và gợi ý tiếp tục.
+## Từ khóa: hiển thị hội thoại, dòng hiện tại, next_file, chuyển cảnh.
+## Hiển thị dòng hiện tại nếu dòng đó chưa được thêm vào chat.
+## Khi hết dòng, chờ lựa chọn, chuyển file nếu có next_file, hoặc sang cảnh tiếp theo.
+## Sau khi hiển thị, cập nhật lựa chọn và gợi ý tiếp tục.
 func show_current_line() -> void:
 	_auto_elapsed = 0.0
-	# KIỂM TRA ĐỔI FILE KHI ĐÃ ĐỌC HẾT CÂU THOẠI CỦA FILE JSON HIỆN TẠI
+	# Nếu đã đọc hết file, chuyển sang file kế tiếp nếu dòng cuối có next_file.
 	if dialogue_index >= current_dialogues.size():
 		if choice_overlay.visible:
 			return
@@ -753,8 +783,9 @@ func show_current_line() -> void:
 	_update_continue_hint()
 
 
-## Nạp file next_file tương đối với file truyện đang đọc, rồi hiện dòng đầu của file mới.
-## Chỉ khi nạp thành công mới reset các index/lựa chọn; giữ lịch sử chat và lưu file mới.
+## Từ khóa: chuyển file truyện, next_file, nạp nhánh JSON.
+## Nạp file được chỉ định trong next_file rồi hiển thị dòng đầu tiên.
+## Chỉ đặt lại vị trí đọc nếu nạp thành công; lịch sử chat vẫn được giữ lại.
 func _trigger_next_file(next_file_name: String) -> void:
 	var full_path := _resolve_story_path(next_file_name)
 	if load_story(full_path):
@@ -771,17 +802,19 @@ func _trigger_next_file(next_file_name: String) -> void:
 		save_progress()
 
 
-## Trả đường dẫn đầy đủ của file truyện; đường dẫn res:// được giữ nguyên và rút gọn.
-## Tên file tương đối, thư mục con hoặc ../ được tính từ thư mục current_story_path.
+## Từ khóa: đường dẫn file truyện, đường dẫn tương đối, res://.
+## Tạo đường dẫn đầy đủ cho file truyện.
+## Đường dẫn tương đối được tính từ thư mục chứa current_story_path.
 func _resolve_story_path(path: String) -> String:
 	if path.begins_with("res://"):
 		return path.simplify_path()
 	return current_story_path.get_base_dir().path_join(path).simplify_path()
 
 
-## Godot chuyển input vào đây: ui_accept hoặc click trái sẽ đọc tiếp và lưu tiến trình.
-## Bỏ qua khi chờ lựa chọn, chạy sự kiện/minigame, truyện chưa sẵn sàng hoặc đã kết thúc.
-## Click lên Button không tiến thoại; dòng cuối có next_file sẽ chuyển file trước.
+## Từ khóa: input hội thoại, ui_accept, click chuột, đọc tiếp.
+## Đọc dòng tiếp theo khi nhấn ui_accept hoặc nhấp chuột trái.
+## Bỏ qua thao tác nếu chưa sẵn sàng, đang chờ lựa chọn/sự kiện hoặc truyện đã kết thúc.
+## Không đọc tiếp khi nhấp lên nút; chuyển file trước nếu dòng cuối có next_file.
 func _input(event: InputEvent) -> void:
 	if not can_advance_dialogue():
 		return
@@ -791,17 +824,19 @@ func _input(event: InputEvent) -> void:
 			return
 		if not event is InputEventMouseButton and get_viewport().gui_get_focus_owner() is BaseButton:
 			return
-		# Không để cùng Enter/click chọn luôn nút vừa xuất hiện ở dòng mới.
+		# Không để cùng thao tác vừa đọc thoại vô tình chọn nút mới xuất hiện.
 		get_viewport().set_input_as_handled()
 		advance_dialogue()
 
 
-## Dùng chung cho thao tác đọc tay và Auto; chapter con có thể thêm điều kiện chờ.
+## Từ khóa: khóa tiếp tục, điều kiện đọc thoại, trạng thái minigame.
+## Kiểm tra điều kiện trước khi đọc tiếp; lớp con có thể bổ sung điều kiện riêng.
 func can_advance_dialogue() -> bool:
 	return _progress_initialized and not _exiting and not get_tree().paused and not choice_overlay.visible and not story_finished and not _events_running and not is_instance_valid(_active_minigame)
 
 
-## Tiến đúng một dòng, giữ nguyên xử lý nhánh, sự kiện và lưu tiến trình.
+## Từ khóa: tiếp tục hội thoại, dòng kế tiếp, lưu tiến trình.
+## Chuyển sang dòng kế tiếp, xử lý sự kiện và lưu tiến trình.
 func advance_dialogue() -> void:
 	if not can_advance_dialogue():
 		return
@@ -818,7 +853,8 @@ func advance_dialogue() -> void:
 	save_progress()
 
 
-## Thời gian đọc ở tốc độ thường: tối thiểu 2 giây, tăng theo độ dài dòng thoại.
+## Từ khóa: Auto, thời gian chờ thoại, tốc độ đọc tự động.
+## Tính thời gian Auto chờ trước khi đọc dòng tiếp theo, dựa trên độ dài nội dung.
 func get_auto_read_delay() -> float:
 	if dialogue_index < 0 or dialogue_index >= current_dialogues.size():
 		return 2.0
@@ -827,8 +863,9 @@ func get_auto_read_delay() -> float:
 	return maxf(2.0, 1.0 + message.length() / 24.0)
 
 
-## GlobalMenu gọi cả khi pause để xóa thời gian chờ, tránh đọc nhảy ngay lúc đóng menu.
-## Chỉ tăng tốc chuyển thoại; không đổi tốc độ animation, âm thanh hoặc minigame.
+## Từ khóa: Auto play, tự động đọc thoại, tốc độ Auto, pause.
+## GlobalMenu gọi hàm này cả khi tạm dừng để đặt lại thời gian chờ.
+## Auto chỉ thay đổi tốc độ chuyển thoại, không ảnh hưởng hiệu ứng hoặc minigame.
 func update_auto_play(delta: float, speed: int) -> void:
 	speed = clampi(speed, 0, 2)
 	if _auto_speed != speed:
@@ -842,8 +879,9 @@ func update_auto_play(delta: float, speed: int) -> void:
 		advance_dialogue()
 
 
-## Tăng scene_index, sang episode tiếp theo nếu hết cảnh, rồi hiện dòng đầu cảnh mới.
-## Khi hết toàn bộ truyện, gọi complete_chapter() để GameManager chọn chapter/credits.
+## Từ khóa: next scene, chuyển cảnh, chuyển tập, hết chương.
+## Chuyển sang cảnh kế tiếp, hoặc sang tập mới khi đã hết cảnh trong tập.
+## Khi hết truyện, báo GameManager hoàn thành chương để chuyển tiếp.
 func advance_scene() -> void:
 	if story_finished:
 		return
@@ -869,8 +907,9 @@ func advance_scene() -> void:
 	save_progress()
 
 
-## Tạo một Button cho mỗi lựa chọn JSON và nối pressed tới _on_choice_selected().
-## Chỉnh màu, font, bo góc và khoảng đệm của nút tại đây; hiện overlay và ẩn Continue.
+## Từ khóa: tạo nút lựa chọn, choice UI, nút Continue.
+## Tạo nút cho từng lựa chọn và gọi _on_choice_selected() khi người chơi chọn.
+## Sau khi tạo nút, hiện khung lựa chọn và ẩn gợi ý tiếp tục.
 func show_choices(choices: Array) -> void:
 	for child in choice_container.get_children():
 		choice_container.remove_child(child)
@@ -905,7 +944,8 @@ func show_choices(choices: Array) -> void:
 	_focus_available_choices()
 
 
-## Giữ vòng di chuyển bàn phím trong các lựa chọn khả dụng, bỏ qua nút bị khóa.
+## Từ khóa: focus bàn phím, di chuyển giữa lựa chọn, bỏ qua nút khóa.
+## Cho phép di chuyển focus giữa các lựa chọn khả dụng, bỏ qua nút bị khóa.
 func _focus_available_choices() -> void:
 	var buttons: Array[Button] = []
 	for child in choice_container.get_children():
@@ -923,7 +963,8 @@ func _focus_available_choices() -> void:
 		buttons[0].grab_focus()
 
 
-## Dùng cùng bo góc và khoảng đệm cho cả trạng thái thường, hover, focus và khóa.
+## Từ khóa: giao diện nút lựa chọn, màu sắc, viền, khoảng đệm.
+## Tạo kiểu nền, viền và khoảng đệm cho nút lựa chọn.
 func _choice_button_style(background_color: Color, border_color: Color) -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
 	style.bg_color = background_color
@@ -937,9 +978,10 @@ func _choice_button_style(background_color: Color, border_color: Color) -> Style
 	return style
 
 
-## Nhận lựa chọn vừa bấm, đóng overlay và hiện lời lựa chọn bằng choice_speaker.
-## Ưu tiên next_file, sau đó dialogues riêng, rồi next (index thoại); lưu tiến trình mới.
-## Hàm không nhận lựa chọn trong lúc đang chạy sự kiện/minigame hoặc đã kết thúc truyện.
+## Từ khóa: chọn nhánh, next_file, dialogues, next index, xác nhận lựa chọn.
+## Xử lý lựa chọn của người chơi và thêm câu trả lời vào hội thoại.
+## Ưu tiên chuyển file, sau đó dùng lời thoại riêng, rồi chuyển tới dòng next.
+## Bỏ qua nếu sự kiện/minigame đang chạy hoặc truyện đã kết thúc.
 func _on_choice_selected(choice: Dictionary) -> void:
 	if story_finished or _events_running or is_instance_valid(_active_minigame):
 		return
@@ -957,7 +999,7 @@ func _on_choice_selected(choice: Dictionary) -> void:
 		call_deferred("_scroll_to_bottom")
 		_last_speaker = choice_speaker
 
-	# TÍNH NĂNG MỚI: Nếu lựa chọn yêu cầu đổi sang file JSON khác
+	# Nếu lựa chọn có next_file, chuyển file trước khi xử lý các dạng tiếp theo.
 	if choice.has("next_file"):
 		_trigger_next_file(str(choice["next_file"]))
 		return
@@ -985,7 +1027,8 @@ func _on_choice_selected(choice: Dictionary) -> void:
 	save_progress()
 
 
-## Click/kéo thanh cuộn hoặc nút không được đồng thời chuyển thoại.
+## Từ khóa: click chuột, nút tương tác, scrollbar, chặn đọc tiếp.
+## Trả true nếu con trỏ đang ở trên nút hoặc thanh cuộn.
 func _is_pointer_over_interactive_control() -> bool:
 	var hovered_control := get_viewport().gui_get_hovered_control()
 	while hovered_control != null:
@@ -995,9 +1038,10 @@ func _is_pointer_over_interactive_control() -> bool:
 	return false
 
 
-## Đọc lại index, lịch sử, nhánh thoại và trạng thái minigame của đúng chapter đang mở.
-## Cần nạp đúng file bằng load_story() trước để giới hạn index theo dữ liệu của file đó.
-## Hàm khôi phục dữ liệu; _rebuild_chat_history() mới dựng phần hiển thị lên UI.
+## Từ khóa: khôi phục save, vị trí thoại, lịch sử, trạng thái minigame.
+## Khôi phục vị trí đọc, lịch sử và trạng thái minigame từ save của chương hiện tại.
+## Phải nạp đúng file truyện trước để giới hạn vị trí đọc theo dữ liệu của file đó.
+## Hàm này chỉ khôi phục dữ liệu; _rebuild_chat_history() dựng lại giao diện.
 func restore_progress() -> void:
 	var save_data: Dictionary = GameManager.load_game()
 	if save_data.get("current_scene", "") != scene_file_path:
@@ -1014,18 +1058,20 @@ func restore_progress() -> void:
 	_dialogue_override = save_data.get("dialogue_override", []).duplicate(true)
 
 
-## Gửi snapshot của chapter hiện tại cho GameManager để ghi file save.
-## Bỏ qua nếu chưa khởi tạo, đã hoàn thành hoặc scene này không còn là chapter đang chơi.
-## Kiểm tra này ngăn callback của chapter cũ ghi đè tiến trình chapter vừa chuyển tới.
+## Từ khóa: lưu tiến trình chương, autosave, save_game, ngăn scene cũ ghi đè.
+## Gửi tiến trình hiện tại cho GameManager để lưu.
+## Bỏ qua nếu chương chưa sẵn sàng, đã kết thúc hoặc không còn là scene hiện tại.
+## Nhờ đó callback cũ không ghi đè tiến trình của chương mới.
 func save_progress() -> void:
 	if story_finished or not _progress_initialized or GameManager.current_scene_path != scene_file_path or get_tree().current_scene != self:
 		return
 	GameManager.save_game(get_progress(), scene_file_path)
 
 
-## Trả Dictionary chứa file truyện, index, lựa chọn, lịch sử và trạng thái cần lưu.
-## Nếu minigame có get_save_state(), lấy thêm trạng thái ván đang chơi vào snapshot.
-## Hàm chỉ gom dữ liệu; GameManager dùng nó khi thoát hoặc chuyển scene để ghi save.
+## Từ khóa: dữ liệu save, snapshot tiến trình, trạng thái minigame.
+## Tạo Dictionary chứa dữ liệu cần thiết để tiếp tục chơi.
+## Nếu minigame hỗ trợ get_save_state(), thêm trạng thái ván hiện tại vào dữ liệu.
+## Việc ghi dữ liệu xuống file do GameManager thực hiện.
 func get_progress() -> Dictionary:
 	if not _progress_initialized or story_finished:
 		return {}
@@ -1052,10 +1098,11 @@ func get_progress() -> Dictionary:
 	}
 
 
-## Tính độ đen cuối cùng cần lưu: 0 là không che màn hình, 1 là đen hoàn toàn.
-## Xét cả fade còn trong hàng đợi để Continue không dừng ở trạng thái màn hình nửa tối.
+## Từ khóa: lưu fade, khôi phục độ tối màn hình, fade_alpha.
+## Trả độ mờ cần lưu: 0 là trong suốt, 1 là màn hình đen hoàn toàn.
+## Tính cả các hiệu ứng fade đang chờ để khi tiếp tục không bị dừng giữa chừng.
 func _get_saved_fade_alpha() -> float:
-	# Khi thoát giữa chuỗi fade, lưu trạng thái cuối thay vì màn hình nửa tối.
+	# Lưu trạng thái sau cùng của chuỗi fade thay vì độ mờ tạm thời.
 	var alpha := _fade_target_alpha
 	for event in _event_queue:
 		if not event is Dictionary:
@@ -1068,8 +1115,9 @@ func _get_saved_fade_alpha() -> float:
 	return alpha
 
 
-## Đánh dấu chapter đã xong, ẩn Continue và phát signal cho GameManager điều phối.
-## Chapter con có thể gọi hàm này khi logic riêng kết thúc; gọi nhiều lần vẫn chỉ báo một lần.
+## Từ khóa: hoàn thành chương, chapter_completed, chuyển chương.
+## Đánh dấu chương đã kết thúc và báo cho GameManager chuyển tiếp.
+## Có thể gọi nhiều lần nhưng tín hiệu chỉ được phát một lần.
 func complete_chapter() -> void:
 	if story_finished:
 		return
@@ -1078,28 +1126,32 @@ func complete_chapter() -> void:
 	chapter_completed.emit()
 
 
-## Điểm mở rộng: override trong chapter1.gd/chapter2.gd... để xử lý event riêng.
-## Trả true nếu đã xử lý, false nếu không nhận diện; có thể await hiệu ứng hoặc minigame.
-## Không gọi hàm này khi dựng lịch sử, tránh chạy lại gameplay đã xảy ra.
+## Từ khóa: sự kiện riêng, custom event, override ở lớp con.
+## Lớp con có thể ghi đè hàm này để xử lý sự kiện riêng.
+## Trả true nếu đã xử lý; có thể chờ hiệu ứng hoặc minigame hoàn tất.
+## Không chạy hàm này khi khôi phục lịch sử.
 func _handle_chapter_event(_event: Dictionary) -> bool:
 	return false
 
 
-## Override ở chapter con để trả dữ liệu đặc thù cần đưa vào save, ví dụ cờ sự kiện.
-## Mặc định trả Dictionary rỗng; chỉ lưu dữ liệu, không lưu Node hoặc Callable runtime.
+## Từ khóa: lưu dữ liệu riêng, chapter_state, override.
+## Lớp con ghi đè hàm này để bổ sung dữ liệu riêng vào save.
+## Chỉ lưu dữ liệu; không lưu Node hoặc Callable.
 func get_chapter_state() -> Dictionary:
 	return {}
 
 
-## Override ở chapter con để áp dụng dữ liệu đã lưu bởi get_chapter_state().
-## Được gọi sau khi dựng lịch sử; khôi phục trạng thái thay vì phát lại sự kiện cũ.
+## Từ khóa: khôi phục dữ liệu riêng, chapter_state, restore.
+## Lớp con ghi đè hàm này để khôi phục dữ liệu riêng đã lưu.
+## Khôi phục trạng thái, không chạy lại sự kiện cũ.
 func restore_chapter_state(_state: Dictionary) -> void:
 	pass
 
 
-## Tạo minigame từ PackedScene vào MinigameContainer và khóa tiếp tục hội thoại.
-## event_id nhận diện kết quả trong save; scene phải có signal finished(result: Dictionary).
-## Trả true nếu mở được; nếu có restore_state(), truyền trạng thái ván đang chơi vào đó.
+## Từ khóa: mở minigame, configure, restore_state, khóa hội thoại.
+## Tạo minigame trong MinigameContainer và tạm khóa hội thoại.
+## Minigame cần có signal finished(result: Dictionary); event_id dùng nhận diện trong save.
+## Trả true nếu mở thành công và khôi phục trạng thái ván nếu có.
 func start_minigame(scene: PackedScene, event_id: String, event: Dictionary = {}) -> bool:
 	if scene == null or is_instance_valid(_active_minigame):
 		push_error("[ChapterBase] Minigame scene không hợp lệ hoặc đang có minigame hoạt động.")
@@ -1121,7 +1173,7 @@ func start_minigame(scene: PackedScene, event_id: String, event: Dictionary = {}
 	_pending_minigame["event"]["scene"] = scene.resource_path
 	_active_minigame = instance
 	_active_minigame_id = event_id
-	# Deferred để minigame có thể phát kết quả trong _ready mà bên gọi vẫn kịp await.
+	# Kết nối trễ để bên gọi kịp chờ signal nếu minigame phát kết quả ngay trong _ready().
 	instance.connect("finished", _on_minigame_finished, CONNECT_ONE_SHOT | CONNECT_DEFERRED)
 	minigame_container.show()
 	choice_overlay.hide()
@@ -1135,8 +1187,9 @@ func start_minigame(scene: PackedScene, event_id: String, event: Dictionary = {}
 	return true
 
 
-## Nhận signal finished của minigame, lưu completed/result và dọn instance cùng container.
-## Phát minigame_completed để đoạn code đang chờ xử lý nhánh, rồi cập nhật UI và save.
+## Từ khóa: kết quả minigame, finished signal, outcome, đóng minigame.
+## Lưu kết quả minigame, xóa giao diện minigame và báo cho sự kiện đang chờ.
+## Sau đó cập nhật lựa chọn, gợi ý tiếp tục và tiến trình.
 func _on_minigame_finished(result: Dictionary) -> void:
 	if _exiting or not is_instance_valid(_active_minigame):
 		return

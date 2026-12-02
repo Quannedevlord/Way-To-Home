@@ -1,18 +1,20 @@
 class_name StoryChapter
 extends ChapterBase
-## Mở rộng bộ đọc ChapterBase cho truyện năm chương: cờ, manh mối, nhánh theo ID và mốc lưu.
-## Các chapter con chỉ cần cấu hình scene/JSON; luồng thoại và minigame cơ bản nằm ở lớp cha.
+## Bổ sung luật riêng cho chiến dịch truyện: cờ trạng thái, manh mối, nhánh cảnh và mốc lưu.
+## ChapterBase vẫn phụ trách giao diện hội thoại, sự kiện và minigame dùng chung.
+## Từ khóa chung: chiến dịch, cờ truyện, điều kiện nhánh, checkpoint, sổ tay, minigame.
 
 const Notebook = preload("res://scenes/ui/story_notebook.gd")
-## Ba cờ chuẩn bị dùng để tổng kết và giải thích điều kiện mở kết thúc E1.
+## Ba cờ chuẩn bị dùng trong sổ tay và điều kiện mở kết thúc E1.
 const PREPARATIONS = Notebook.FLAGS
 var notebook: Control
-# Giữ giờ gần nhất trong JSON để tên địa điểm của cảnh mới không ghi đè đồng hồ.
+# Lưu giờ của dòng truyện gần nhất để nhãn địa điểm không ghi đè giờ hiển thị.
 var _story_clock := ""
 
 
-## Nạp cờ truyện trước khi lớp cha mở thoại, sau đó tạo sổ tay.
-## Ghi mốc bằng call_deferred để chapter đã đăng ký với GameManager và phục hồi xong save.
+## Từ khóa: khởi tạo chương, tải cờ truyện, sổ tay, Continue.
+## Nạp trạng thái chiến dịch trước khi ChapterBase khôi phục tiến trình, rồi tạo sổ tay.
+## Ghi mốc đầu cảnh sau khi lớp cha đăng ký chương và khôi phục tiến trình.
 func _ready() -> void:
 	GameManager.load_campaign()
 	super._ready()
@@ -21,10 +23,11 @@ func _ready() -> void:
 	call_deferred("_record_entry_checkpoint")
 
 
-## Bổ sung mốc tại đầu cảnh khi chapter được mở từ save có sẵn ở dòng 0.
-## Giữ mốc cũ nếu đã có để Continue không thay snapshot ban đầu bằng trạng thái về sau.
+## Từ khóa: chơi mới, mốc đầu cảnh, checkpoint, tiếp tục từ save.
+## Tạo mốc đầu cảnh nếu đang mở chapter từ save ở dòng đầu tiên.
+## Không ghi đè mốc cũ để tiếp tục chơi vẫn khôi phục đúng trạng thái ban đầu.
 func _record_entry_checkpoint() -> void:
-	# Chuyển chương tạo save tại dòng 0; lớp cha có thể đi qua nhánh phục hồi thay vì chơi mới.
+	# Khi chuyển chương, tiến trình có thể được khôi phục thay vì khởi tạo như một lượt chơi mới.
 	if not is_campaign() or story_finished or dialogue_index != 0:
 		return
 	var checkpoint := str(get_current_scene().get("checkpoint", ""))
@@ -32,31 +35,36 @@ func _record_entry_checkpoint() -> void:
 		GameManager.remember_checkpoint(checkpoint, get_progress())
 
 
-## Nhận diện dữ liệu chiến dịch hiện hành theo thư mục; fixture truyện cũ dùng cách đọc của lớp cha.
+## Từ khóa: nhận diện chiến dịch, story path, dữ liệu truyện mới và cũ.
+## Chỉ áp dụng luật chiến dịch cho dữ liệu trong thư mục story; truyện cũ dùng luật lớp cha.
 func is_campaign() -> bool:
 	return current_story_path.begins_with("res://data/story/")
 
 
-## Chuẩn bị thoại bằng lớp cha, rồi giữ giờ truyện gần nhất trên nhãn đồng hồ.
+## Từ khóa: nạp hội thoại, địa điểm, giờ truyện, nhãn thời gian.
+## Để lớp cha nạp hội thoại, sau đó hiển thị lại giờ truyện nếu có.
 func load_scene_dialogues(show_location: bool = true) -> void:
 	super.load_scene_dialogues(show_location)
 	if is_campaign() and not _story_clock.is_empty():
 		location_label.text = _story_clock
 
 
-## Ghi nhớ trường time trước khi lớp cha tạo tin nhắn; cũng áp dụng khi dựng lịch sử Continue.
+## Từ khóa: thời gian dòng thoại, chat, dựng lại lịch sử, save.
+## Lưu giờ trên dòng hiện tại trước khi lớp cha thêm tin nhắn, kể cả lúc khôi phục lịch sử.
 func _append_line(line: Dictionary, scroll: bool = true, play_sound: bool = true, animate: bool = true) -> void:
 	if is_campaign() and not str(line.get("time", "")).is_empty():
 		_story_clock = str(line["time"])
 	super._append_line(line, scroll, play_sound, animate)
 
 
+## Từ khóa: khôi phục lịch sử, điều kiện when, lọc dòng thoại.
 func _can_restore_line(line: Dictionary) -> bool:
 	return not is_campaign() or matches(line.get("when", {}))
 
 
-## Bổ sung biểu cảm, nền/giờ và cue mới cho save cũ, theo đúng cảnh đã đọc.
-## Không xét lại when hay áp dụng set: cờ hiện tại có thể khác lúc đọc dòng đó.
+## Từ khóa: Continue, lịch sử chat, avatar, giờ, nhạc và nền.
+## Cập nhật phần hiển thị của lịch sử đã lưu theo dữ liệu truyện hiện tại.
+## Không lọc lại điều kiện hoặc áp dụng hiệu ứng vì trạng thái có thể đã đổi sau khi đọc.
 func _rebuild_chat_history() -> void:
 	if is_campaign():
 		var sources: Array = []
@@ -84,6 +92,7 @@ func _rebuild_chat_history() -> void:
 	super._rebuild_chat_history()
 
 
+## Từ khóa: sửa dữ liệu trình bày trong save, avatar, thời gian, cue âm thanh/hình nền.
 func _refresh_saved_presentation(entry: Dictionary, authored: Dictionary) -> void:
 	for field in ["avatar", "time"]:
 		if authored.has(field):
@@ -98,17 +107,27 @@ func _refresh_saved_presentation(entry: Dictionary, authored: Dictionary) -> voi
 		entry["events"] = events.filter(func(event: Dictionary) -> bool: return not is_presentation.call(event)) + cues.duplicate(true)
 
 
-## Trả true khi mọi cờ đều bằng giá trị yêu cầu; cờ chưa có được xem là false.
-## Điều kiện rỗng luôn đúng, dùng cho dòng/nhánh mặc định.
+## Từ khóa: kiểm tra điều kiện, when, requires, cờ chiến dịch.
+## Trả true nếu mọi điều kiện đều khớp; điều kiện rỗng luôn đúng.
+## Cờ boolean chưa tồn tại được xem là false; giá trị khác kiểu hoặc khác giá trị không khớp.
 func matches(conditions: Dictionary) -> bool:
 	for key in conditions:
-		if GameManager.campaign_state.get(key, false) != conditions[key]:
+		var expected: Variant = conditions[key]
+		if not GameManager.campaign_state.has(key):
+			if typeof(expected) == TYPE_BOOL and not expected:
+				continue
+			return false
+		var actual: Variant = GameManager.campaign_state[key]
+		if typeof(actual) != typeof(expected):
+			return false
+		if actual != expected:
 			return false
 	return true
 
 
-## Áp dụng set vào cờ truyện và thêm/cập nhật clue theo ID trong sổ tay.
-## Chỉ sửa trạng thái trong bộ nhớ; nơi gọi quyết định thời điểm lưu tiến trình.
+## Từ khóa: cập nhật cờ, set, thêm clue, manh mối trong sổ tay.
+## Cập nhật các cờ trong `set` và thêm hoặc thay manh mối theo ID.
+## Chỉ đổi trạng thái trong bộ nhớ; hàm gọi sẽ quyết định khi nào lưu.
 func apply_effects(data: Dictionary) -> void:
 	for key in data.get("set", {}):
 		GameManager.campaign_state[key] = data["set"][key]
@@ -119,8 +138,9 @@ func apply_effects(data: Dictionary) -> void:
 		GameManager.campaign_state["clues"] = clues
 
 
-## Bỏ qua dòng không thỏa when, áp dụng tác động của dòng mới rồi để lớp cha hiển thị.
-## Dòng summary lấy nội dung từ ba việc chuẩn bị; cảnh có checkpoint ghi mốc ở dòng đầu.
+## Từ khóa: hiển thị dòng, lọc when, áp dụng set, summary, checkpoint.
+## Bỏ qua các dòng không thỏa when, áp dụng hiệu ứng rồi nhờ lớp cha hiển thị dòng kế tiếp.
+## Tạo nội dung summary từ trạng thái chuẩn bị và lưu mốc nếu cảnh có checkpoint.
 func show_current_line() -> void:
 	if is_campaign():
 		while dialogue_index < current_dialogues.size() and not matches(current_dialogues[dialogue_index].get("when", {})):
@@ -136,7 +156,8 @@ func show_current_line() -> void:
 			GameManager.remember_checkpoint(checkpoint, get_progress())
 
 
-## Tạo đoạn tổng kết việc đã làm/còn thiếu từ các cờ hiện tại, không thay đổi điều kiện kết thúc.
+## Từ khóa: tổng kết chuẩn bị, checklist, cờ E1, điều kiện kết thúc.
+## Tạo phần tổng kết từ ba cờ chuẩn bị; nội dung này không thay đổi điều kiện kết thúc.
 func preparation_summary() -> String:
 	var lines: Array[String] = ["Những việc đã chuẩn bị trước khi ngủ"]
 	var all_preparations_ready := true
@@ -148,7 +169,8 @@ func preparation_summary() -> String:
 	return "\n".join(lines)
 
 
-## Lọc lựa chọn theo when; requires được kiểm tra riêng để vẫn hiện lựa chọn đang khóa.
+## Từ khóa: lọc choices, điều kiện when, lựa chọn nhánh.
+## Chỉ giữ lựa chọn thỏa `when`; lựa chọn không thỏa `requires` vẫn hiện nhưng bị khóa.
 func _current_line_choices() -> Array:
 	var choices: Array = []
 	for choice in super._current_line_choices():
@@ -157,8 +179,9 @@ func _current_line_choices() -> Array:
 	return choices
 
 
-## Dựng nút lựa chọn, khóa nút chưa đủ requires và ghi rõ việc chuẩn bị còn thiếu.
-## Đặt focus vào nút khả dụng đầu tiên để người chơi có thể chọn bằng bàn phím.
+## Từ khóa: nút lựa chọn, khóa requires, việc chuẩn bị còn thiếu, bàn phím.
+## Khóa lựa chọn chưa đủ requires và cho biết người chơi còn thiếu việc gì.
+## Đưa tiêu điểm bàn phím đến lựa chọn khả dụng đầu tiên.
 func show_choices(choices: Array) -> void:
 	super.show_choices(choices)
 	for index in range(choices.size()):
@@ -176,8 +199,9 @@ func show_choices(choices: Array) -> void:
 	_focus_available_choices()
 
 
-## Xử lý xác nhận/hủy/tải mốc trước khi áp dụng lựa chọn và chuyển cảnh bằng go.
-## Chặn thao tác khi sổ tay, sự kiện hoặc minigame đang mở; chỉ ghi cờ sau bước xác nhận.
+## Từ khóa: chọn nhánh, xác nhận, hủy, checkpoint, requires, go.
+## Xử lý xác nhận, hủy và khôi phục mốc trước khi áp dụng lựa chọn.
+## Không nhận thao tác khi sổ tay, sự kiện hoặc minigame đang hoạt động.
 func _on_choice_selected(choice: Dictionary) -> void:
 	if is_instance_valid(notebook) and notebook.is_open():
 		return
@@ -202,7 +226,7 @@ func _on_choice_selected(choice: Dictionary) -> void:
 	choice_overlay.hide()
 	_inline_choice_resolved = true
 	var reply := {"speaker": choice_speaker, "text": choice["text"]}
-	# Sự kiện của lựa chọn chỉ chạy sau khi xác nhận và qua đủ điều kiện.
+	# Chỉ thêm sự kiện vào lời đáp sau khi lựa chọn đã được xác nhận và đủ điều kiện.
 	for field in ["avatar", "time", "events"]:
 		if choice.has(field):
 			reply[field] = choice[field]
@@ -215,8 +239,9 @@ func _on_choice_selected(choice: Dictionary) -> void:
 	save_progress()
 
 
-## Tìm cảnh bằng ID trong episode đầu của chiến dịch, reset vị trí thoại rồi hiển thị và lưu.
-## ID rỗng kết thúc chương; ID không tồn tại báo lỗi và giữ nguyên cảnh.
+## Từ khóa: chuyển cảnh theo ID, go, reset vị trí thoại, lưu tiến trình.
+## Chuyển tới cảnh theo ID, đặt lại vị trí hội thoại rồi lưu tiến trình.
+## ID rỗng kết thúc chương; ID không tồn tại sẽ báo lỗi và giữ nguyên cảnh hiện tại.
 func go_to_scene(id: String) -> void:
 	if id.is_empty():
 		save_progress()
@@ -239,8 +264,9 @@ func go_to_scene(id: String) -> void:
 	push_error("Không tìm thấy cảnh truyện: " + id)
 
 
-## Chuyển theo next của cảnh: chuỗi ID hoặc nhánh đầu tiên thỏa when.
-## Mảng nhánh cần có nhánh mặc định; truyện cũ vẫn chuyển tuần tự theo lớp cha.
+## Từ khóa: next scene, chuyển nhánh, điều kiện when, cảnh mặc định.
+## Chuyển theo trường next: dùng ID trực tiếp hoặc chọn nhánh đầu tiên thỏa when.
+## Nếu next là danh sách, cần có nhánh mặc định không kèm điều kiện.
 func advance_scene() -> void:
 	if not is_campaign():
 		super.advance_scene()
@@ -256,16 +282,25 @@ func advance_scene() -> void:
 	go_to_scene(str(target))
 
 
-## Chỉ nhận tác động set/clue của sự kiện khi câu đố trả outcome = done và chapter chưa thoát.
-## Sau đó lớp cha ghi kết quả, dọn câu đố và mở lại hội thoại.
+## Từ khóa: kết quả minigame, outcome, nhánh thắng/thua, áp dụng set.
+## Áp dụng hiệu ứng của nhánh khớp outcome trước khi lớp cha xóa dữ liệu minigame đang chờ.
+## Vẫn hỗ trợ sự kiện cũ có outcome "done" và hiệu ứng đặt trực tiếp trên sự kiện.
 func _on_minigame_finished(result: Dictionary) -> void:
-	if not _exiting and result.get("outcome", "") == "done":
-		apply_effects(_pending_minigame.get("event", {}))
+	if not _exiting:
+		var event: Dictionary = _pending_minigame.get("event", {})
+		if is_campaign():
+			var outcome := str(result.get("outcome", ""))
+			var branch: Variant = event.get("branches", {}).get(outcome, {})
+			if branch is Dictionary:
+				apply_effects(branch)
+		if result.get("outcome", "") == "done":
+			apply_effects(event)
 	super._on_minigame_finished(result)
 
 
-## Khi đọc hết chương 5, thêm kết thúc hợp lệ vào bộ sưu tập trước khi chuyển sang credits.
-## Lớp cha bảo đảm signal hoàn thành chương chỉ phát một lần.
+## Từ khóa: hoàn thành chương 5, lưu ending, bộ sưu tập kết thúc, credits.
+## Lưu kết thúc hợp lệ vào bộ sưu tập khi hoàn thành chương 5.
+## ChapterBase bảo đảm chỉ phát tín hiệu hoàn thành một lần.
 func complete_chapter() -> void:
 	if is_campaign() and chapter_id == "chapter_05" and not story_finished:
 		var ending := str(GameManager.campaign_state.get("ending_id", ""))
@@ -275,7 +310,8 @@ func complete_chapter() -> void:
 	super.complete_chapter()
 
 
-## Bổ sung điều kiện đóng sổ tay vào khóa tiếp tục thoại chung, dùng cho cả click/Enter và Auto.
+## Từ khóa: khóa hội thoại, sổ tay, Auto, ui_accept, tiếp tục.
+## Chặn mọi cách tiếp tục hội thoại khi sổ tay đang mở, kể cả Auto và phím xác nhận.
 func can_advance_dialogue() -> bool:
 	if is_instance_valid(notebook) and notebook.is_open():
 		return false

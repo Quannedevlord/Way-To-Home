@@ -1,6 +1,7 @@
 
 extends CharacterBody2D
 
+## Từ khóa chung: Kiên, nhân vật, di chuyển, đi bộ, chạy, hoạt ảnh.
 @export var speed: float = 120.0
 @export var run_speed_multiplier: float = 2.0
 
@@ -10,10 +11,12 @@ extends CharacterBody2D
 var _automatic_target_x: float = NAN
 var _automatic_arrival_callback: Callable
 
+## Từ khóa: di chuyển tự động, tọa độ đích, callback khi đến nơi.
 func move_to_x(target_x: float, arrival_callback: Callable = Callable()) -> void:
 	_automatic_target_x = target_x
 	_automatic_arrival_callback = arrival_callback
 
+## Từ khóa: điều khiển nhân vật, phím trái/phải, Shift, đi/chạy, animation.
 func _physics_process(_delta: float) -> void:
 	var direction := 0.0
 	if not is_nan(_automatic_target_x):
@@ -44,7 +47,8 @@ func _physics_process(_delta: float) -> void:
 	_keep_inside_map()
 
 
-## Keep the full character sprite inside the background map.
+## Từ khóa: giới hạn di chuyển, biên bản đồ, CollisionShape2D, sân trường.
+## Giữ nhân vật và vùng va chạm bên trong phạm vi bản đồ.
 func _keep_inside_map() -> void:
 	var map_rect := map_sprite.get_rect()
 	var map_left := map_sprite.to_global(map_rect.position).x

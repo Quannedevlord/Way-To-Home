@@ -462,7 +462,7 @@
 			  "events": [
 				{
 				  "type": "change_background",
-				  "path": "res://assets/chapter1/Công viên ven sông chiều yên bình.png",
+				  "path": "res://Giao_Dien/bg_pho_xem_boi_trua.png",
 				  "duration": 0.2
 				},
 				{

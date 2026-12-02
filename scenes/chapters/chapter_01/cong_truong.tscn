@@ -11,7 +11,7 @@ texture = ExtResource("2_q2v4y")
 [node name="GateArea" parent="." index="2" unique_id=44009216]
 target_scene_path = "res://scenes/chapters/chapter_01/chapter1.tscn"
 
-[node name="CollisionShape2D" parent="GateArea" parent_id_path=PackedInt32Array(44009216) index="0" unique_id=677101720]
+[node name="CollisionShape2D" parent="GateArea" index="0" unique_id=677101720]
 position = Vector2(630, 459)
 
 [node name="EnterButton" parent="CanvasLayer" parent_id_path=PackedInt32Array(2069371619) index="0" unique_id=1646096289]
@@ -22,5 +22,5 @@ anchor_bottom = 0.35000002
 offset_left = -50.320007
 offset_top = -29.000015
 offset_right = 49.679993
-offset_bottom = 28.999985
+offset_bottom = 16.999985
 text = "Vào trường"

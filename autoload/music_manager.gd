@@ -1,5 +1,6 @@
 extends Node
 ## Hai player xuyên scene; tween chỉ đổi âm lượng player, không sửa bus Music/SFX.
+## Từ khóa chung: nhạc nền, BGM, phát nhạc, đổi bài, crossfade, âm lượng, khôi phục nhạc.
 
 const LIBRARY_PATH := "res://data/audio/music.json"
 var tracks: Dictionary = {}
@@ -13,11 +14,13 @@ var _transition: Tween
 var _finished := false
 var _warned: Dictionary = {}
 
+## Từ khóa: player nhạc hiện tại, AudioStreamPlayer đang phát.
 var active_player: AudioStreamPlayer:
 	get:
 		return _players[_active]
 
 
+## Từ khóa: khởi tạo nhạc, đọc thư viện nhạc, tạo audio player.
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(LIBRARY_PATH))
@@ -34,11 +37,13 @@ func _ready() -> void:
 		_players.append(player)
 
 
+## Từ khóa: phát bài nhạc theo ID, play track, chọn thời gian chuyển.
 func play_track(id: String, duration: float = -1.0) -> void:
 	play_event({"id": id}, duration)
 
 
 ## path chỉ dành cho truyện cũ/menu; chiến dịch dùng ID trong thư viện.
+## Từ khóa: phát nhạc, đổi BGM, crossfade, loop, vị trí phát, nhạc đã kết thúc.
 func play_event(event: Dictionary, duration: float = -1.0, position: float = 0.0, finished: bool = false) -> void:
 	var id := str(event.get("id", ""))
 	var track: Dictionary = tracks.get(id, {}) if not id.is_empty() else event
@@ -86,6 +91,7 @@ func play_event(event: Dictionary, duration: float = -1.0, position: float = 0.0
 	_transition.chain().tween_callback(_finish_transition.bind(incoming))
 
 
+## Từ khóa: nạp file nhạc, AudioStream, loop, kiểm tra đường dẫn âm thanh.
 func _load_stream(path: String, loop: bool) -> AudioStream:
 	if path.is_empty() or not ResourceLoader.exists(path):
 		return null
@@ -101,6 +107,7 @@ func _load_stream(path: String, loop: bool) -> AudioStream:
 	return stream
 
 
+## Từ khóa: kết thúc crossfade, dọn player nhạc cũ.
 func _finish_transition(incoming: int) -> void:
 	for index in range(2):
 		if index != incoming:
@@ -108,6 +115,7 @@ func _finish_transition(incoming: int) -> void:
 	_transition = null
 
 
+## Từ khóa: dừng player, xóa nhạc hiện tại, dọn AudioStream.
 func _clear_player(index: int) -> void:
 	_players[index].stop()
 	_players[index].stream = null
@@ -115,12 +123,14 @@ func _clear_player(index: int) -> void:
 	_keys[index] = ""
 
 
+## Từ khóa: nhạc kết thúc, finished signal, đánh dấu bài đã phát xong.
 func _on_finished(index: int) -> void:
 	if index == _active:
 		_finished = true
 
 
 ## Cue có thể đang chờ đổi nền; lưu đích cần tới thay vì bản đang fade đi.
+## Từ khóa: lưu trạng thái nhạc, snapshot, vị trí phát, khôi phục sau Continue.
 func snapshot(event: Dictionary) -> Dictionary:
 	var result := event.duplicate(true)
 	var same := str(event.get("id", "")) == current_track_id and (not current_track_id.is_empty() or str(event.get("path", "")) == current_path)
@@ -129,5 +139,6 @@ func snapshot(event: Dictionary) -> Dictionary:
 	return result
 
 
+## Từ khóa: khôi phục nhạc, restore, tiếp tục từ vị trí đã lưu.
 func restore(state: Dictionary) -> void:
 	play_event(state, -1.0, float(state.get("position", 0.0)), bool(state.get("finished", false)))

@@ -57,6 +57,10 @@ func start() -> void:
 	await settle()
 	seen = {}
 	resumed = false
+	check(not current_scene.matches({"route2": "sleep"}), "Missing string flag does not match")
+	manager.campaign_state["route2"] = false
+	check(not current_scene.matches({"route2": "sleep"}), "Boolean flag does not match string condition")
+	manager.campaign_state.erase("route2")
 
 
 ## Giả lập thao tác ui_accept trên chapter hiện tại rồi đợi xử lý ổn định.
@@ -73,6 +77,7 @@ func solve(assisted: bool) -> void:
 	var puzzle: Node = current_scene._active_minigame
 	check(not puzzle.config.is_empty(), "Puzzle receives event configuration")
 	var before: int = current_scene.dialogue_index
+	var minigame_id: String = current_scene._active_minigame_id
 	await advance()
 	check(current_scene.dialogue_index == before, "Puzzle blocks dialogue input")
 	var answer: Array = puzzle.config["answer"]
@@ -98,6 +103,8 @@ func solve(assisted: bool) -> void:
 	puzzle.finish()
 	await settle()
 	check(not is_instance_valid(current_scene._active_minigame), "Puzzle finishes once and closes")
+	if minigame_id == "c2_key":
+		check(manager.campaign_state.get("route2", "") == "sleep", "Finding the key sets the matching story route")
 
 
 ## Chọn nhánh có go bằng target, xử lý xác nhận nếu có và kiểm tra chưa chốt kết thúc quá sớm.
