@@ -12,6 +12,8 @@ var notebook: Control
 var _story_clock := ""
 
 
+# --- Khởi tạo và nhận diện chiến dịch ---
+
 ## Từ khóa: khởi tạo chương, tải cờ truyện, sổ tay, Continue.
 ## Nạp trạng thái chiến dịch trước khi ChapterBase khôi phục tiến trình, rồi tạo sổ tay.
 ## Ghi mốc đầu cảnh sau khi lớp cha đăng ký chương và khôi phục tiến trình.
@@ -40,6 +42,54 @@ func _record_entry_checkpoint() -> void:
 func is_campaign() -> bool:
 	return current_story_path.begins_with("res://data/story/")
 
+
+# --- Điều kiện, cờ truyện và tổng kết chuẩn bị ---
+
+## Từ khóa: kiểm tra điều kiện, when, requires, cờ chiến dịch.
+## Trả true nếu mọi điều kiện đều khớp; điều kiện rỗng luôn đúng.
+## Cờ boolean chưa tồn tại được xem là false; giá trị khác kiểu hoặc khác giá trị không khớp.
+func matches(conditions: Dictionary) -> bool:
+	for key in conditions:
+		var expected: Variant = conditions[key]
+		if not GameManager.campaign_state.has(key):
+			if typeof(expected) == TYPE_BOOL and not expected:
+				continue
+			return false
+		var actual: Variant = GameManager.campaign_state[key]
+		if typeof(actual) != typeof(expected):
+			return false
+		if actual != expected:
+			return false
+	return true
+
+
+## Từ khóa: cập nhật cờ, set, thêm clue, manh mối trong sổ tay.
+## Cập nhật các cờ trong `set` và thêm hoặc thay manh mối theo ID.
+## Chỉ đổi trạng thái trong bộ nhớ; hàm gọi sẽ quyết định khi nào lưu.
+func apply_effects(data: Dictionary) -> void:
+	for key in data.get("set", {}):
+		GameManager.campaign_state[key] = data["set"][key]
+	if data.has("clue"):
+		var clue: Dictionary = data["clue"]
+		var clues: Dictionary = GameManager.campaign_state.get("clues", {})
+		clues[clue["id"]] = clue.duplicate(true)
+		GameManager.campaign_state["clues"] = clues
+
+
+## Từ khóa: tổng kết chuẩn bị, checklist, cờ E1, điều kiện kết thúc.
+## Tạo phần tổng kết từ ba cờ chuẩn bị; nội dung này không thay đổi điều kiện kết thúc.
+func preparation_summary() -> String:
+	var lines: Array[String] = ["Những việc đã chuẩn bị trước khi ngủ"]
+	var all_preparations_ready := true
+	for key in PREPARATIONS:
+		var done := bool(GameManager.campaign_state.get(key, false))
+		all_preparations_ready = all_preparations_ready and done
+		lines.append("%s: %s" % ["Đã làm xong" if done else "Chưa làm xong", PREPARATIONS[key]])
+	lines.append("Bạn đã chuẩn bị đủ để Vy nói trọn lời chào và Kiên trở về." if all_preparations_ready else "Bạn vẫn có thể đi tiếp, nhưng cần làm đủ các việc trên để mở thêm lựa chọn kết thúc.")
+	return "\n".join(lines)
+
+
+# --- Nạp và khôi phục hội thoại ---
 
 ## Từ khóa: nạp hội thoại, địa điểm, giờ truyện, nhãn thời gian.
 ## Để lớp cha nạp hội thoại, sau đó hiển thị lại giờ truyện nếu có.
@@ -107,36 +157,7 @@ func _refresh_saved_presentation(entry: Dictionary, authored: Dictionary) -> voi
 		entry["events"] = events.filter(func(event: Dictionary) -> bool: return not is_presentation.call(event)) + cues.duplicate(true)
 
 
-## Từ khóa: kiểm tra điều kiện, when, requires, cờ chiến dịch.
-## Trả true nếu mọi điều kiện đều khớp; điều kiện rỗng luôn đúng.
-## Cờ boolean chưa tồn tại được xem là false; giá trị khác kiểu hoặc khác giá trị không khớp.
-func matches(conditions: Dictionary) -> bool:
-	for key in conditions:
-		var expected: Variant = conditions[key]
-		if not GameManager.campaign_state.has(key):
-			if typeof(expected) == TYPE_BOOL and not expected:
-				continue
-			return false
-		var actual: Variant = GameManager.campaign_state[key]
-		if typeof(actual) != typeof(expected):
-			return false
-		if actual != expected:
-			return false
-	return true
-
-
-## Từ khóa: cập nhật cờ, set, thêm clue, manh mối trong sổ tay.
-## Cập nhật các cờ trong `set` và thêm hoặc thay manh mối theo ID.
-## Chỉ đổi trạng thái trong bộ nhớ; hàm gọi sẽ quyết định khi nào lưu.
-func apply_effects(data: Dictionary) -> void:
-	for key in data.get("set", {}):
-		GameManager.campaign_state[key] = data["set"][key]
-	if data.has("clue"):
-		var clue: Dictionary = data["clue"]
-		var clues: Dictionary = GameManager.campaign_state.get("clues", {})
-		clues[clue["id"]] = clue.duplicate(true)
-		GameManager.campaign_state["clues"] = clues
-
+# --- Hiển thị dòng truyện và lựa chọn ---
 
 ## Từ khóa: hiển thị dòng, lọc when, áp dụng set, summary, checkpoint.
 ## Bỏ qua các dòng không thỏa when, áp dụng hiệu ứng rồi nhờ lớp cha hiển thị dòng kế tiếp.
@@ -154,19 +175,6 @@ func show_current_line() -> void:
 		var checkpoint := str(get_current_scene().get("checkpoint", ""))
 		if not checkpoint.is_empty():
 			GameManager.remember_checkpoint(checkpoint, get_progress())
-
-
-## Từ khóa: tổng kết chuẩn bị, checklist, cờ E1, điều kiện kết thúc.
-## Tạo phần tổng kết từ ba cờ chuẩn bị; nội dung này không thay đổi điều kiện kết thúc.
-func preparation_summary() -> String:
-	var lines: Array[String] = ["Những việc đã chuẩn bị trước khi ngủ"]
-	var all_preparations_ready := true
-	for key in PREPARATIONS:
-		var done := bool(GameManager.campaign_state.get(key, false))
-		all_preparations_ready = all_preparations_ready and done
-		lines.append("%s: %s" % ["Đã làm xong" if done else "Chưa làm xong", PREPARATIONS[key]])
-	lines.append("Bạn đã chuẩn bị đủ để Vy nói trọn lời chào và Kiên trở về." if all_preparations_ready else "Bạn vẫn có thể đi tiếp, nhưng cần làm đủ các việc trên để mở thêm lựa chọn kết thúc.")
-	return "\n".join(lines)
 
 
 ## Từ khóa: lọc choices, điều kiện when, lựa chọn nhánh.
@@ -198,6 +206,8 @@ func show_choices(choices: Array) -> void:
 			button.text += "\n" + str(choice["description"])
 	_focus_available_choices()
 
+
+# --- Xử lý lựa chọn và chuyển cảnh ---
 
 ## Từ khóa: chọn nhánh, xác nhận, hủy, checkpoint, requires, go.
 ## Xử lý xác nhận, hủy và khôi phục mốc trước khi áp dụng lựa chọn.
@@ -264,6 +274,8 @@ func go_to_scene(id: String) -> void:
 	push_error("Không tìm thấy cảnh truyện: " + id)
 
 
+# --- Chuyển cảnh ---
+
 ## Từ khóa: next scene, chuyển nhánh, điều kiện when, cảnh mặc định.
 ## Chuyển theo trường next: dùng ID trực tiếp hoặc chọn nhánh đầu tiên thỏa when.
 ## Nếu next là danh sách, cần có nhánh mặc định không kèm điều kiện.
@@ -281,6 +293,8 @@ func advance_scene() -> void:
 		return
 	go_to_scene(str(target))
 
+
+# --- Kết quả minigame và hoàn thành chương ---
 
 ## Từ khóa: kết quả minigame, outcome, nhánh thắng/thua, áp dụng set.
 ## Áp dụng hiệu ứng của nhánh khớp outcome trước khi lớp cha xóa dữ liệu minigame đang chờ.
@@ -309,6 +323,8 @@ func complete_chapter() -> void:
 		save_progress()
 	super.complete_chapter()
 
+
+# --- Khóa điều khiển hội thoại ---
 
 ## Từ khóa: khóa hội thoại, sổ tay, Auto, ui_accept, tiếp tục.
 ## Chặn mọi cách tiếp tục hội thoại khi sổ tay đang mở, kể cả Auto và phím xác nhận.

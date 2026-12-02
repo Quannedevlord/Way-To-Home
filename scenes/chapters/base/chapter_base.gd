@@ -92,6 +92,7 @@ var _fade_overlay: ColorRect
 var _fade_target_alpha := 0.0
 
 
+# --- Vòng đời chương ---
 ## Từ khóa: khởi tạo chương, nạp save, bắt đầu truyện, tiếp tục chơi.
 ## Khởi tạo giao diện, âm thanh và hiệu ứng khi chương được mở.
 ## Ưu tiên Default Music ID; dùng Default Music nếu scene còn dùng cấu hình cũ.
@@ -201,6 +202,7 @@ func _create_fade_overlay() -> void:
 	add_child(_fade_overlay)
 
 
+# --- Nạp và chuẩn hóa dữ liệu truyện ---
 ## Từ khóa: nạp JSON, load_story, file truyện, episodes, scenes.
 ## Đọc file truyện dạng mảng cũ hoặc dạng episodes/scenes.
 ## Trả true nếu nạp thành công và cập nhật current_story_path; nếu lỗi, giữ dữ liệu hiện tại.
@@ -306,6 +308,16 @@ func _remap_asset(path: String) -> String:
 	return ""
 
 
+## Từ khóa: đường dẫn file truyện, đường dẫn tương đối, res://.
+## Tạo đường dẫn đầy đủ cho file truyện.
+## Đường dẫn tương đối được tính từ thư mục chứa current_story_path.
+func _resolve_story_path(path: String) -> String:
+	if path.begins_with("res://"):
+		return path.simplify_path()
+	return current_story_path.get_base_dir().path_join(path).simplify_path()
+
+
+# --- Nạp cảnh và dựng lại lịch sử hội thoại ---
 ## Từ khóa: cảnh hiện tại, dữ liệu scene, episode_index, scene_index.
 ## Trả dữ liệu cảnh hiện tại theo episode_index và scene_index.
 ## Kết quả là Dictionary trong JSON, không phải một scene Godot.
@@ -427,6 +439,7 @@ func _append_line(line: Dictionary, scroll: bool = true, play_sound: bool = true
 		call_deferred("_scroll_to_bottom")
 
 
+# --- Xử lý sự kiện và hiệu ứng ---
 ## Từ khóa: event, events, đổi nền, nhạc, sự kiện khi dựng lịch sử.
 ## Lấy sự kiện từ dòng thoại và thêm sự kiện đổi nền nếu ảnh được dùng làm nền.
 ## Khi animate bật, sự kiện được xếp hàng; khi tắt, chỉ khôi phục hình ảnh và nhạc.
@@ -620,6 +633,7 @@ func _clear_background_transition_layer() -> void:
 	_background_transition_layer = null
 
 
+# --- Hiệu ứng giao diện và âm thanh ---
 ## Từ khóa: fade in, fade out, làm tối màn hình, làm sáng màn hình.
 ## Làm tối màn hình với direction là "out", hoặc làm sáng với "in".
 ## duration tính bằng giây; hàm tạo tween để bộ xử lý sự kiện có thể chờ khi cần.
@@ -638,6 +652,7 @@ func fade_screen(direction: String, duration: float = 0.35) -> void:
 	_fade_tween.tween_property(_fade_overlay, "color:a", end_alpha, maxf(duration, 0.0))
 
 
+# --- Hiển thị nội dung chat ---
 ## Từ khóa: bong bóng thoại, avatar, căn trái phải, người nói.
 ## Tạo bong bóng thoại từ tên người nói, nội dung và ảnh đại diện.
 ## Căn phải nhân vật chính; thu gọn bong bóng liên tiếp của cùng người nói và ảnh đại diện.
@@ -727,6 +742,7 @@ func _scroll_to_bottom() -> void:
 	v_scroll.value = v_scroll.max_value
 
 
+# --- Tiến trình hội thoại và điều khiển ---
 ## Từ khóa: gợi ý tiếp tục, continue hint, hiện hoặc ẩn hướng dẫn.
 ## Hiện hướng dẫn tiếp tục cho đến khi người chơi tự đọc tiếp lần đầu.
 ## Ẩn hướng dẫn khi đang chọn, chạy sự kiện/minigame hoặc đã xong chương.
@@ -800,15 +816,6 @@ func _trigger_next_file(next_file_name: String) -> void:
 		load_scene_dialogues(false)
 		show_current_line()
 		save_progress()
-
-
-## Từ khóa: đường dẫn file truyện, đường dẫn tương đối, res://.
-## Tạo đường dẫn đầy đủ cho file truyện.
-## Đường dẫn tương đối được tính từ thư mục chứa current_story_path.
-func _resolve_story_path(path: String) -> String:
-	if path.begins_with("res://"):
-		return path.simplify_path()
-	return current_story_path.get_base_dir().path_join(path).simplify_path()
 
 
 ## Từ khóa: input hội thoại, ui_accept, click chuột, đọc tiếp.
@@ -907,6 +914,7 @@ func advance_scene() -> void:
 	save_progress()
 
 
+# --- Giao diện và xử lý lựa chọn ---
 ## Từ khóa: tạo nút lựa chọn, choice UI, nút Continue.
 ## Tạo nút cho từng lựa chọn và gọi _on_choice_selected() khi người chơi chọn.
 ## Sau khi tạo nút, hiện khung lựa chọn và ẩn gợi ý tiếp tục.
@@ -1038,6 +1046,7 @@ func _is_pointer_over_interactive_control() -> bool:
 	return false
 
 
+# --- Lưu và khôi phục tiến trình ---
 ## Từ khóa: khôi phục save, vị trí thoại, lịch sử, trạng thái minigame.
 ## Khôi phục vị trí đọc, lịch sử và trạng thái minigame từ save của chương hiện tại.
 ## Phải nạp đúng file truyện trước để giới hạn vị trí đọc theo dữ liệu của file đó.
@@ -1115,6 +1124,7 @@ func _get_saved_fade_alpha() -> float:
 	return alpha
 
 
+# --- Hoàn tất chương và mở rộng ở lớp con ---
 ## Từ khóa: hoàn thành chương, chapter_completed, chuyển chương.
 ## Đánh dấu chương đã kết thúc và báo cho GameManager chuyển tiếp.
 ## Có thể gọi nhiều lần nhưng tín hiệu chỉ được phát một lần.

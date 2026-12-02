@@ -24,6 +24,9 @@ var _chapter_transition: CanvasLayer
 var _paused_before_transition := false
 
 
+# --- Trạng thái truyện, save và checkpoint ---
+
+
 ## Từ khóa: tải save, trạng thái truyện, campaign_state, checkpoint, ending.
 ## Đọc trạng thái truyện, mốc và bộ sưu tập từ file save.
 ## Gọi trước khi tạo giao diện để chương hiển thị đúng dữ liệu đã lưu.
@@ -33,6 +36,87 @@ func load_campaign() -> void:
 	campaign_state = config.get_value("campaign", "state", {}).duplicate(true)
 	story_checkpoints = config.get_value("campaign", "checkpoints", {}).duplicate(true)
 	seen_endings = config.get_value("collection", "endings", []).duplicate()
+
+
+## Từ khóa: lưu game, save_game, ghi file save, snapshot, lưu tiến trình.
+## Lưu tiến trình được truyền vào, hoặc lấy từ chương đang chạy nếu progress để trống.
+## source_scene_path ngăn scene cũ ghi đè save; dữ liệu cũ của cùng scene được giữ lại.
+## Trả true nếu lưu thành công hoặc đang ở menu; trả false nếu lưu thất bại.
+func save_game(progress: Dictionary = {}, source_scene_path: String = "") -> bool:
+	# Không để scene cũ ghi đè tiến trình của scene mới.
+	if not source_scene_path.is_empty() and source_scene_path != current_scene_path:
+		return false
+	var active_scene := get_tree().current_scene
+	if current_scene_path == MAIN_MENU_PATH:
+		return true
+	if progress.is_empty() and active_scene != null and active_scene.scene_file_path == current_scene_path and active_scene.has_method("get_progress"):
+		progress = active_scene.call("get_progress")
+	var config := ConfigFile.new()
+	config.load(save_path)
+	if config.get_value("progress", "current_scene", "") != current_scene_path and config.has_section("progress"):
+		# Giữ trạng thái hướng dẫn khi bắt đầu lưu dữ liệu của scene mới.
+		var continue_hint_dismissed := bool(config.get_value("progress", "continue_hint_dismissed", true))
+		config.erase_section("progress")
+		config.set_value("progress", "continue_hint_dismissed", continue_hint_dismissed)
+	config.set_value("progress", "current_scene", current_scene_path)
+	for key in progress:
+		config.set_value("progress", key, progress[key])
+	config.set_value("campaign", "state", campaign_state)
+	config.set_value("campaign", "checkpoints", story_checkpoints)
+	config.set_value("collection", "endings", seen_endings)
+	return config.save(save_path) == OK
+
+
+## Từ khóa: đọc save, load_game, tải tiến trình, phần progress.
+## Đọc phần progress trong file save và trả về dưới dạng Dictionary.
+## Trả Dictionary rỗng nếu file không tồn tại hoặc chưa có tiến trình.
+func load_game() -> Dictionary:
+	var config := ConfigFile.new()
+	if config.load(save_path) != OK:
+		return {}
+	if not config.has_section("progress"):
+		return {}
+	var progress: Dictionary = {}
+	for key in config.get_section_keys("progress"):
+		progress[key] = config.get_value("progress", key)
+	return progress
+
+
+## Từ khóa: tiếp tục game, Continue, kiểm tra save, save hợp lệ.
+## Kiểm tra save có thể dùng để tiếp tục hay không.
+## Cần có vị trí đọc hợp lệ, game chưa hoàn thành và scene vẫn tồn tại.
+func has_save() -> bool:
+	var save_data := load_game()
+	var saved_scene: String = save_data.get("current_scene", "")
+	return save_data.has("episode_index") \
+		and save_data.has("scene_index") \
+		and save_data.has("dialogue_index") \
+		and not bool(save_data.get("completed", false)) \
+		and not saved_scene.is_empty() \
+		and saved_scene != MAIN_MENU_PATH \
+		and ResourceLoader.exists(saved_scene)
+
+
+## Từ khóa: xóa save, reset game, xóa checkpoint, giữ bộ sưu tập kết thúc.
+## Xóa tiến trình và mốc, nhưng giữ lại danh sách kết thúc đã hoàn thành.
+func clear_save() -> void:
+	campaign_state = {}
+	story_checkpoints = {}
+	var config := ConfigFile.new()
+	config.load(save_path)
+	seen_endings = config.get_value("collection", "endings", []).duplicate()
+	if FileAccess.file_exists(save_path):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(save_path))
+	if not seen_endings.is_empty():
+		var collection := ConfigFile.new()
+		collection.set_value("collection", "endings", seen_endings)
+		collection.save(save_path)
+
+
+## Từ khóa: chơi mới, reset tiến trình, xóa checkpoint, giữ ending.
+## Xóa tiến trình và các mốc cũ, giữ lại bộ sưu tập kết thúc.
+func start_new_game() -> void:
+	clear_save()
 
 
 ## Từ khóa: tạo mốc, lưu checkpoint, snapshot, vị trí chơi, trạng thái truyện.
@@ -59,6 +143,9 @@ func restore_checkpoint(id: String) -> bool:
 	snapshot.erase("story_state")
 	snapshot["completed"] = false
 	return save_game(snapshot)
+
+
+# --- Chuyển scene và trạng thái tạm dừng ---
 
 
 ## Từ khóa: thoát game, đóng cửa sổ, tự lưu, close request.
@@ -131,10 +218,7 @@ func set_paused(paused: bool) -> void:
 	get_tree().paused = paused
 
 
-## Từ khóa: chơi mới, reset tiến trình, xóa checkpoint, giữ ending.
-## Xóa tiến trình và các mốc cũ, giữ lại bộ sưu tập kết thúc.
-func start_new_game() -> void:
-	clear_save()
+# --- Điều hướng và hoàn thành chương ---
 
 
 ## Từ khóa: chương tiếp theo, next chapter, credits, bắt đầu chương.
@@ -216,78 +300,3 @@ func _find_chapter_scene(chapter_directory: String) -> String:
 
 	scene_paths.sort()
 	return scene_paths[0] if not scene_paths.is_empty() else ""
-
-
-## Từ khóa: lưu game, save_game, ghi file save, snapshot, lưu tiến trình.
-## Lưu tiến trình được truyền vào, hoặc lấy từ chương đang chạy nếu progress để trống.
-## source_scene_path ngăn scene cũ ghi đè save; dữ liệu cũ của cùng scene được giữ lại.
-## Trả true nếu lưu thành công hoặc đang ở menu; trả false nếu lưu thất bại.
-func save_game(progress: Dictionary = {}, source_scene_path: String = "") -> bool:
-	# Không để scene cũ ghi đè tiến trình của scene mới.
-	if not source_scene_path.is_empty() and source_scene_path != current_scene_path:
-		return false
-	var active_scene := get_tree().current_scene
-	if current_scene_path == MAIN_MENU_PATH:
-		return true
-	if progress.is_empty() and active_scene != null and active_scene.scene_file_path == current_scene_path and active_scene.has_method("get_progress"):
-		progress = active_scene.call("get_progress")
-	var config := ConfigFile.new()
-	config.load(save_path)
-	if config.get_value("progress", "current_scene", "") != current_scene_path and config.has_section("progress"):
-		# Giữ trạng thái hướng dẫn khi bắt đầu lưu dữ liệu của scene mới.
-		var continue_hint_dismissed := bool(config.get_value("progress", "continue_hint_dismissed", true))
-		config.erase_section("progress")
-		config.set_value("progress", "continue_hint_dismissed", continue_hint_dismissed)
-	config.set_value("progress", "current_scene", current_scene_path)
-	for key in progress:
-		config.set_value("progress", key, progress[key])
-	config.set_value("campaign", "state", campaign_state)
-	config.set_value("campaign", "checkpoints", story_checkpoints)
-	config.set_value("collection", "endings", seen_endings)
-	return config.save(save_path) == OK
-
-
-## Từ khóa: đọc save, load_game, tải tiến trình, phần progress.
-## Đọc phần progress trong file save và trả về dưới dạng Dictionary.
-## Trả Dictionary rỗng nếu file không tồn tại hoặc chưa có tiến trình.
-func load_game() -> Dictionary:
-	var config := ConfigFile.new()
-	if config.load(save_path) != OK:
-		return {}
-	if not config.has_section("progress"):
-		return {}
-	var progress: Dictionary = {}
-	for key in config.get_section_keys("progress"):
-		progress[key] = config.get_value("progress", key)
-	return progress
-
-
-## Từ khóa: tiếp tục game, Continue, kiểm tra save, save hợp lệ.
-## Kiểm tra save có thể dùng để tiếp tục hay không.
-## Cần có vị trí đọc hợp lệ, game chưa hoàn thành và scene vẫn tồn tại.
-func has_save() -> bool:
-	var save_data := load_game()
-	var saved_scene: String = save_data.get("current_scene", "")
-	return save_data.has("episode_index") \
-		and save_data.has("scene_index") \
-		and save_data.has("dialogue_index") \
-		and not bool(save_data.get("completed", false)) \
-		and not saved_scene.is_empty() \
-		and saved_scene != MAIN_MENU_PATH \
-		and ResourceLoader.exists(saved_scene)
-
-
-## Từ khóa: xóa save, reset game, xóa checkpoint, giữ bộ sưu tập kết thúc.
-## Xóa tiến trình và mốc, nhưng giữ lại danh sách kết thúc đã hoàn thành.
-func clear_save() -> void:
-	campaign_state = {}
-	story_checkpoints = {}
-	var config := ConfigFile.new()
-	config.load(save_path)
-	seen_endings = config.get_value("collection", "endings", []).duplicate()
-	if FileAccess.file_exists(save_path):
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(save_path))
-	if not seen_endings.is_empty():
-		var collection := ConfigFile.new()
-		collection.set_value("collection", "endings", seen_endings)
-		collection.save(save_path)

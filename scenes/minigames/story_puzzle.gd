@@ -21,6 +21,8 @@ var finish_button: Button
 var board: Control
 
 
+# --- Cấu hình và khởi tạo giao diện ---
+
 ## Sao chép cấu hình để không sửa JSON gốc và đổi chỉ số đáp án sang int để so sánh thống nhất.
 func configure(value: Dictionary) -> void:
 	config = value.duplicate(true)
@@ -111,6 +113,8 @@ func _ready() -> void:
 		cards.get_child(0).grab_focus()
 
 
+# --- Lựa chọn, trợ giúp và cập nhật giao diện ---
+
 ## Kiểm tra một thẻ/điểm: mode select chỉ cần thuộc đáp án; order/path phải đúng thứ tự.
 ## Chọn sai ở chế độ có thứ tự xóa chuỗi đang nối, tăng số lần thử và hiện gợi ý.
 func choose(index: int) -> void:
@@ -167,6 +171,8 @@ func refresh() -> void:
 		board.queue_redraw()
 
 
+# --- Hoàn tất và lưu trạng thái ---
+
 ## Phát kết quả done đúng một lần khi đã giải xong; không tự xóa node đang phát signal.
 func finish() -> void:
 	if not solved or emitted:
@@ -190,6 +196,8 @@ func restore_state(state: Dictionary) -> void:
 	assisted = bool(state.get("assisted", false))
 	refresh()
 
+
+# --- Vẽ bảng nối điểm và xử lý thao tác ---
 
 ## Tính tọa độ điểm theo chiều rộng bảng; giãn đều theo chỉ số và đặt cao/thấp xen kẽ.
 func _point(index: int) -> Vector2:

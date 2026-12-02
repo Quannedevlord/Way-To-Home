@@ -15,6 +15,8 @@ var _new_game_shade: ColorRect
 var _starting_new_game := false
 
 
+# --- Khởi tạo menu ---
+
 ## Thiết lập menu chính, cập nhật nút tiếp tục theo dữ liệu lưu và kết nối sự kiện.
 func _ready() -> void:
 	GameManager.load_campaign()
@@ -29,6 +31,8 @@ func _ready() -> void:
 	setting_button.pressed.connect(_on_setting_pressed)
 	exit_button.pressed.connect(_on_exit_pressed)
 
+
+# --- Bắt đầu lượt chơi mới ---
 
 ## Bắt đầu trò chơi mới rồi mở màn đầu tiên của chương 1.
 func _on_start_pressed() -> void:
@@ -68,6 +72,8 @@ func _start_new_game() -> void:
 	GameManager.change_scene(GameManager.FIRST_CHAPTER_INTRO_PATH, true)
 
 
+# --- Tiếp tục lượt chơi ---
+
 ## Tải dữ liệu lưu và tiếp tục nếu màn đã lưu hợp lệ; nếu không thì ẩn nút.
 func _on_continue_pressed() -> void:
 	var save_data: Dictionary = GameManager.load_game()
@@ -78,12 +84,16 @@ func _on_continue_pressed() -> void:
 	GameManager.change_scene(saved_scene)
 
 
+# --- Cài đặt ---
+
 ## Tạo và mở màn hình cài đặt từ menu chính.
 func _on_setting_pressed() -> void:
 	var settings_scene := preload("res://scenes/settings/settings.tscn")
 	var settings_instance := settings_scene.instantiate()
 	get_tree().root.add_child(settings_instance)
 
+
+# --- Thoát ứng dụng ---
 
 ## Thoát ứng dụng.
 func _on_exit_pressed() -> void:
